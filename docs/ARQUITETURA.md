@@ -113,5 +113,9 @@ O gatilho `notificar_prestador` (0005) roda após INSERT/UPDATE e só dispara qu
 `h_cham2` passou de vazio a preenchido. Lê a URL e o segredo do **Vault** (`notificar_prestador_url`,
 `notificar_prestador_secret`) e faz POST via `pg_net` (assíncrono, depois do commit). A Edge Function valida o
 header `x-webhook-secret`, lê as inscrições dos prestadores e envia o push (sem nome do paciente nem HD, para não
-aparecer na tela bloqueada). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
-Inscrições expiradas (404/410) ou de outra chave VAPID (403) são apagadas; o painel refaz a inscrição ao abrir.
+aparecer na tela bloqueada). O destino mostrado é o nome do destino cadastrado, ou "Domicílio" (alta para casa) /
+"Outro destino": `destino_outro` **nunca** vai no payload, porque em "Alta para casa" ele é o endereço do paciente
+(0006; a função também não o usa). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
+Inscrições expiradas (404/410) são apagadas; o painel refaz a inscrição ao abrir. Resposta 403 **não** apaga a
+inscrição (apagar faria o painel recriá-la e o push morreria em silêncio): a função registra no log "push recusado
+(403) … provável VAPID divergente". Veja OPERACAO, "Notas sobre push".

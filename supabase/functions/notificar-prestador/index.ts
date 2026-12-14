@@ -3,8 +3,11 @@
 // de solicitacoes e envia Web Push a todas as inscrições de prestadores em push_inscricoes.
 // Autentica pelo header x-webhook-secret (secret WEBHOOK_SECRET); publicada com --no-verify-jwt.
 // A notificação NÃO leva nome do paciente nem HD (aparece na tela bloqueada): só
-// "<id> · <recurso curto> · <destino>". Inscrições que respondem 404/410 (expiradas) ou 403
-// (feitas com outra chave VAPID) são apagadas; o painel refaz a inscrição ao abrir.
+// "<id> · <recurso curto> · <destino>", e o destino nunca é o destino_outro (em "Alta para casa" é o
+// endereço do paciente): vem do cadastro de destinos ou "Domicílio"/"Outro destino" (migration 0006).
+// Inscrições que respondem 404/410 (expiradas) são apagadas; o painel refaz a inscrição ao abrir.
+// 403 NÃO apaga: quase sempre é chave VAPID da função diferente da VITE_VAPID_PUBLIC_KEY do painel;
+// apagar faria o painel recriar a linha e o push morrer em silêncio. Fica um erro explícito no log.
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, WEBHOOK_SECRET
 // (SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem em toda Edge Function).
 import webpush from 'npm:web-push@3.6.7'
@@ -53,12 +56,13 @@ Deno.serve(async (req) => {
   })
 
   // Destino: o gatilho já manda destino_nome; payload de webhook "cheio" traz só destino_id.
+  // Nunca usar rec.destino_outro (endereço do paciente em "Alta para casa": LGPD, tela bloqueada).
   let destino = (rec.destino_nome as string) || ''
   if (!destino && rec.destino_id != null) {
     const { data } = await supabase.from('destinos').select('nome').eq('id', rec.destino_id).maybeSingle()
     destino = data?.nome ?? ''
   }
-  destino = destino || (rec.destino_outro as string) || '—'
+  destino = destino || '—'
   const recursoCurto = String(rec.recurso ?? '').split(' – ')[0].trim() || '—'
   const critica = rec.iot === true || rec.vaga_zero === true
   const titulo = (critica ? 'CRÍTICA – ' : '') + (payload.type === 'INSERT' ? 'Nova remoção' : 'Retorno de paciente')
@@ -86,6 +90,7 @@ Deno.serve(async (req) => {
   )
 
   let enviados = 0
+  let recusadas = 0 // 403: chave VAPID não confere (não apaga)
   const expiradas: string[] = []
   await Promise.all(inscricoes.map(async (s) => {
     try {
@@ -97,11 +102,17 @@ Deno.serve(async (req) => {
       enviados++
     } catch (e) {
       const status = (e as { statusCode?: number }).statusCode
-      if (status === 404 || status === 410 || status === 403) expiradas.push(s.endpoint)
+      if (status === 404 || status === 410) expiradas.push(s.endpoint)
+      else if (status === 403) recusadas++
       else console.error('push falhou', status ?? (e as Error).message)
     }
   }))
   if (expiradas.length) await supabase.from('push_inscricoes').delete().in('endpoint', expiradas)
+  if (recusadas) {
+    console.error(`push recusado (403) em ${recusadas} de ${inscricoes.length} inscrição(ões): provável VAPID ` +
+      'divergente — confira se VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY da função formam o par da VITE_VAPID_PUBLIC_KEY ' +
+      'do painel (docs/OPERACAO.md). Inscrições mantidas.')
+  }
 
-  return json(200, { ok: true, enviados, removidas: expiradas.length })
+  return json(200, { ok: true, enviados, removidas: expiradas.length, recusadas })
 })

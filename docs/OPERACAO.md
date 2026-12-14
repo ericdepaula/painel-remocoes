@@ -70,6 +70,10 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   confira nesta ordem: (1) os dois segredos existem (`select name from vault.decrypted_secrets;`: `notificar_prestador_url` e
   `notificar_prestador_secret`); (2) o `WEBHOOK_SECRET` da função é igual ao do Vault; (3) respostas da requisição:
   `select * from net._http_response order by id desc limit 5;` (precisa ser o dono/`postgres`); (4) logs da função no Dashboard.
+  Log **"push recusado (403) … provável VAPID divergente"**: o par `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` da função não é o
+  da `VITE_VAPID_PUBLIC_KEY` usada no build do painel. Acerte os segredos da função (passo 3.3 da publicação) ou o build; a
+  inscrição não é apagada nesse caso. Se o log persistir para um aparelho que não é mais usado, apague a linha dele em
+  `public.push_inscricoes` no SQL Editor (inscrições expiradas, 404/410, já são apagadas sozinhas).
 - Se a extensão `pg_net` for reinstalada ou os privilégios do schema `net` forem alterados, o dono do gatilho (`postgres`) precisa
   continuar podendo executar `net.http_post`. Falhas aparecem como WARNING no log do Postgres e **não** impedem a gravação.
 - O aparelho do prestador precisa ter aceitado a permissão de notificações (botão "Ativar alertas" na tela do prestador). No iPhone o
