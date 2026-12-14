@@ -173,7 +173,8 @@ begin
   return next throws_ok(
     format($q$ update solicitacoes set desf = 'Concluída – paciente entregue no destino',
                editado_por_nome = 'Pedro' where id = %L $q$, sid),
-    'P0001', 'Registre o retorno do paciente antes de finalizar', 'avaliação concluída sem h_ret falha');
+    'P0001', 'Registre o retorno do paciente antes de finalizar. Se o paciente ficou no destino, explique em "Observações sobre o desfecho".',
+    'avaliação concluída sem h_ret falha (mensagem da 0006)');
   return next throws_ok(
     format($q$ update solicitacoes set desf = 'Negado – retorno à origem',
                editado_por_nome = 'Pedro' where id = %L $q$, sid),
@@ -360,7 +361,9 @@ declare
   v_mes text := '2000-01';
   n0 bigint;
 begin
-  insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste', 'Teste')
+  -- Já concluída: desde a 0006, mês com solicitação em andamento não fecha (teste em 06_*).
+  insert into solicitacoes (nome, desf, editado_por_nome)
+  values ('Paciente teste', 'Concluída – paciente entregue no destino', 'Teste')
   returning id into sid;
   perform set_config('app.sistema', 'on', true);
   update solicitacoes set competencia = v_mes where id in (sid, sid_canc);
