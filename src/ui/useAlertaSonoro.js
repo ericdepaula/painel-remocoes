@@ -4,12 +4,19 @@ import { useEffect } from 'react'
 
 let ctx = null
 
+// AudioContext único, compartilhado com o botão "Ativar alertas"; null se o navegador não tiver Web Audio.
+export function getAudioContext() {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext
+  if (!AC) return null
+  try { ctx = ctx || new AC() } catch { return null }
+  return ctx
+}
+
 // Toca uma sequência de bipes [freqHz, duraçãoS]; ignora silenciosamente se não houver AudioContext.
 function bipes(sequencia) {
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext
-  if (!AC) return
   try {
-    ctx = ctx || new AC()
+    const ctx = getAudioContext()
+    if (!ctx) return
     if (ctx.state === 'suspended') ctx.resume()
     let t = ctx.currentTime
     for (const [freq, dur] of sequencia) {

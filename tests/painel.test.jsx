@@ -88,3 +88,41 @@ test('Layout upa: sem contador no título', () => {
   render(<Layout perfil="upa" />)
   expect(document.title).toBe('Remoções')
 })
+
+// Correções da rodada 1: som após recarregar, erro/duplo clique e nome vazio.
+
+test('após recarregar, AudioContext suspenso: botão visível e pointerdown retoma', () => {
+  const resume = vi.fn().mockResolvedValue(undefined)
+  globalThis.AudioContext = class { state = 'suspended'; resume = resume; addEventListener() {}; removeEventListener() {} }
+  vi.resetModules()
+  localStorage.setItem('remocoes-alertas', 'on')
+  return import('../src/ui/AtivarAlertas.jsx').then(({ default: A }) => {
+    render(<A />)
+    expect(screen.getByRole('button', { name: 'Clique para ativar o som' })).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(resume).toHaveBeenCalled()
+    delete globalThis.AudioContext
+  })
+})
+
+test('Recebido com falha mostra erro; duplo clique chama uma vez', async () => {
+  vi.useRealTimers()
+  localStorage.setItem('remocoes-nome', 'Carlos')
+  let rejeita
+  confirmarRecebimento.mockImplementationOnce(() => new Promise((_, rej) => { rejeita = rej }))
+  render(<Painel perfil="prestador" lista={[sol('REM-1')]} config={config} onAbrir={() => {}} />)
+  const b = screen.getByRole('button', { name: 'Recebido' })
+  fireEvent.click(b); fireEvent.click(b)
+  expect(confirmarRecebimento).toHaveBeenCalledTimes(1)
+  expect(b).toBeDisabled()
+  await act(async () => { rejeita(new Error('Sem permissão')) })
+  expect(await screen.findByText('Sem permissão')).toBeInTheDocument()
+  expect(b).not.toBeDisabled()
+})
+
+test('nome vazio: não chama RPC e pede o nome', () => {
+  render(<Painel perfil="prestador" lista={[sol('REM-1')]} config={config} onAbrir={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Recebido' }))
+  expect(confirmarRecebimento).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('Seu nome')).toBeInTheDocument()
+})

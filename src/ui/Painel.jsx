@@ -12,7 +12,10 @@ const classeSit = (d) => CLASSE_SIT[d] || (d?.startsWith('Concl') ? 'ok' : 'neg'
 const curto = (d) => (d || '').split(' –')[0]
 
 export default function Painel({ perfil, lista, config, onAbrir }) {
-  const [nome] = useNome()
+  const [nome, setNome] = useNome()
+  const [enviando, setEnviando] = useState({}) // ids com confirmação em andamento
+  const [erro, setErro] = useState('')
+  const [pedirNome, setPedirNome] = useState(false)
   const [busca, setBusca] = useState('')
   const [sit, setSit] = useState('')
   const [agora, setAgora] = useState(() => Date.now())
@@ -26,9 +29,19 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
     (!sit || r.desf === sit) &&
     (!q || [r.id, r.nome, r.sisreg, r.hd, r.destino_nome, r.destino_outro].some((v) => String(v ?? '').toLowerCase().includes(q))))
 
-  const recebido = (e, r, perna) => {
+  const recebido = async (e, r, perna) => {
     e.stopPropagation()
-    confirmarRecebimento(r.id, perna, nome)
+    if (!nome.trim()) { setPedirNome(true); return }
+    if (enviando[r.id]) return
+    setEnviando((m) => ({ ...m, [r.id]: true }))
+    setErro('')
+    try {
+      await confirmarRecebimento(r.id, perna, nome)
+    } catch (err) {
+      setErro(err?.message || 'Não foi possível confirmar o recebimento.')
+    } finally {
+      setEnviando((m) => ({ ...m, [r.id]: false }))
+    }
   }
 
   return (
@@ -40,6 +53,12 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
           {SITUACOES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
+      {pedirNome && !nome.trim() && (
+        <div className="tools">
+          <label>Seu nome <input aria-label="Seu nome" placeholder="Informe seu nome para confirmar o recebimento" value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+        </div>
+      )}
+      {erro && <p className="pend" role="alert">{erro}</p>}
       <table className="stack">
         <thead><tr><th>Nº</th><th>Paciente</th><th>Recurso / tipo</th><th>Destino</th><th>Chamado</th><th>Viatura / chegada na UPA</th><th>Situação</th></tr></thead>
         <tbody>
@@ -70,7 +89,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
                   {r.pront === false && r.desf === 'Em andamento' && <><br /><span className="pend">prontuário não separado</span></>}
                   {estado !== 'ok' && <><br /><span className="pend">aguardando confirmação do prestador · {min} min</span></>}
                   {estado === 'atrasado' && <><br /><span className="pend"><b>Acione o prestador por telefone</b></span></>}
-                  {perfil === 'prestador' && estado !== 'ok' && <><br /><button onClick={(e) => recebido(e, r, perna)}>Recebido</button></>}
+                  {perfil === 'prestador' && estado !== 'ok' && <><br /><button disabled={Boolean(enviando[r.id])} onClick={(e) => recebido(e, r, perna)}>Recebido</button></>}
                 </td>
               </tr>
             )
