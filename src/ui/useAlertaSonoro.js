@@ -4,6 +4,9 @@ import { useEffect } from 'react'
 
 let ctx = null
 
+// Áudio parado: 'suspended' (padrão) ou 'interrupted' (iOS, por exemplo depois de uma ligação).
+export const audioParado = (estado) => estado === 'suspended' || estado === 'interrupted'
+
 // AudioContext único, compartilhado com o botão "Ativar alertas"; null se o navegador não tiver Web Audio.
 export function getAudioContext() {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext
@@ -17,7 +20,7 @@ function bipes(sequencia) {
   try {
     const ctx = getAudioContext()
     if (!ctx) return
-    if (ctx.state === 'suspended') ctx.resume()
+    if (audioParado(ctx.state)) Promise.resolve(ctx.resume()).catch(() => {})
     let t = ctx.currentTime
     for (const [freq, dur] of sequencia) {
       const osc = ctx.createOscillator()

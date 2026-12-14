@@ -1,9 +1,11 @@
 // Botão "Ativar alertas": o navegador só libera som após um gesto do usuário; guarda a escolha no localStorage.
-// Após recarregar a aba o áudio volta suspenso: o botão reaparece e o 1º clique/tecla em qualquer lugar o retoma.
+// Após recarregar a aba o áudio volta suspenso: o botão reaparece e o 1º toque/clique/tecla em qualquer lugar o retoma.
+// No celular só touchend/click contam como gesto do usuário (pointerdown de toque não libera o som); no iOS o
+// estado 'interrupted' (após uma ligação) é tratado como 'suspended'.
 // O mesmo clique inscreve o aparelho no Web Push (spec 5.5); falha no push nunca impede o som.
 // Ao abrir, com permissão já concedida, refaz a inscrição em silêncio (linha apagada, chave nova).
 import { useEffect, useState } from 'react'
-import { getAudioContext } from './useAlertaSonoro.js'
+import { audioParado, getAudioContext } from './useAlertaSonoro.js'
 import { inscreverPush, iosForaDoApp, situacaoPush } from '../data/push.js'
 
 const AVISO_IPHONE = 'No iPhone, adicione este painel à tela de início para receber notificações.'
@@ -35,15 +37,14 @@ export default function AtivarAlertas({ onAtivado }) {
     const ctx = getAudioContext()
     if (!ctx) return undefined
     const sync = () => setEstado(ctx.state)
-    const retomar = () => { if (ctx.state === 'suspended') Promise.resolve(ctx.resume()).then(sync, () => {}) }
+    const retomar = () => { if (audioParado(ctx.state)) Promise.resolve(ctx.resume()).then(sync, () => {}) }
+    const gestos = ['pointerdown', 'touchend', 'click', 'keydown']
     ctx.addEventListener?.('statechange', sync)
-    document.addEventListener('pointerdown', retomar)
-    document.addEventListener('keydown', retomar)
+    for (const g of gestos) document.addEventListener(g, retomar)
     sync()
     return () => {
       ctx.removeEventListener?.('statechange', sync)
-      document.removeEventListener('pointerdown', retomar)
-      document.removeEventListener('keydown', retomar)
+      for (const g of gestos) document.removeEventListener(g, retomar)
     }
   }, [])
 
@@ -60,7 +61,7 @@ export default function AtivarAlertas({ onAtivado }) {
       avisarFalha(e)
     }
   }
-  const mudo = estado === 'suspended'
+  const mudo = audioParado(estado)
   const texto = iphone ? AVISO_IPHONE
     : push === 'negado' ? AVISO_NEGADO
     : push === 'indisponivel' ? AVISO_INDISPONIVEL : null
