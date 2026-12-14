@@ -7,6 +7,11 @@
 //   node scripts/db.mjs seed            roda supabase/seed.sql (idempotente; só desenvolvimento)
 //   node scripts/db.mjs test            carrega supabase/tests/*.sql e roda runtests('tests','^test_')
 //   node scripts/db.mjs sql "<query>"   consulta avulsa; imprime as linhas em JSON
+//   node scripts/db.mjs vault-set <nome> <VARIAVEL>
+//                                       cria/atualiza o segredo <nome> no Supabase Vault com o
+//                                       valor da variável <VARIAVEL> do .env (valor nunca impresso).
+//                                       Ex.: vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL
+//                                            vault-set notificar_prestador_secret WEBHOOK_SECRET (spec 5.5)
 //
 // Variáveis lidas do .env (nunca impressas): SUPABASE_ACCESS_TOKEN e SUPABASE_PROJECT_REF
 // (ou, na falta deste, o subdomínio de SUPABASE_URL / VITE_SUPABASE_URL).
@@ -122,15 +127,36 @@ end $$;`)
   process.exitCode = falhou ? 1 : 0
 }
 
+// Grava um segredo no Vault (usado pelo gatilho de push da 0005) sem imprimir o valor.
+async function vaultSet() {
+  const [nome, variavel] = args
+  if (!/^[a-z_][a-z0-9_]*$/.test(nome || '') || !variavel) {
+    throw new Error('uso: node scripts/db.mjs vault-set <nome> <VARIAVEL_DO_ENV>')
+  }
+  const valor = env[variavel]
+  if (!valor) throw new Error(`variável ${variavel} vazia ou ausente no .env`)
+  try {
+    await sql(`do $$ declare v_id uuid; begin
+  select id into v_id from vault.secrets where name = ${q(nome)};
+  if v_id is null then perform vault.create_secret(${q(valor)}, ${q(nome)});
+  else perform vault.update_secret(v_id, ${q(valor)}); end if;
+end $$;`)
+  } catch (e) {
+    throw new Error(e.message.split(valor).join('***'))
+  }
+  console.log(`segredo ${nome} gravado no Vault`)
+}
+
 const [cmd, ...args] = process.argv.slice(2)
 const comandos = {
   push,
   seed,
   test,
+  'vault-set': vaultSet,
   sql: async () => console.log(JSON.stringify(await sql(args.join(' ')), null, 2)),
 }
 if (!comandos[cmd]) {
-  console.error('uso: node scripts/db.mjs push|seed|test|sql "<query>"')
+  console.error('uso: node scripts/db.mjs push|seed|test|sql "<query>"|vault-set <nome> <VARIAVEL>')
   process.exit(2)
 }
 comandos[cmd]().catch((e) => { console.error(e.message); process.exitCode = 1 })

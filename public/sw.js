@@ -1,0 +1,36 @@
+// Service worker do painel (spec 5.5): só notificações — não faz cache nem intercepta requisições.
+// "push": mostra a notificação enviada pela Edge Function notificar-prestador ({title, body, tag, url}).
+// "notificationclick": foca uma aba do painel já aberta (levando-a a /prestador) ou abre uma nova.
+
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+
+self.addEventListener('push', (event) => {
+  let dados = {}
+  try { dados = event.data ? event.data.json() : {} } catch { dados = { body: event.data && event.data.text() } }
+  const titulo = dados.title || 'Nova remoção'
+  event.waitUntil(self.registration.showNotification(titulo, {
+    body: dados.body || '',
+    tag: dados.tag,
+    renotify: Boolean(dados.tag),
+    requireInteraction: true,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: dados.url || '/prestador' },
+  }))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const alvo = new URL((event.notification.data && event.notification.data.url) || '/prestador', self.location.origin).href
+  event.waitUntil((async () => {
+    const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const aba of abas) {
+      if (new URL(aba.url).origin !== self.location.origin) continue
+      await aba.focus()
+      if (aba.url !== alvo && 'navigate' in aba) await aba.navigate(alvo).catch(() => {})
+      return
+    }
+    await self.clients.openWindow(alvo)
+  })())
+})

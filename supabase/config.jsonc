@@ -465,6 +465,14 @@
     // },
   },
 
+  // notificar-prestador é chamada pelo gatilho do banco (pg_net, migration 0005) e se autentica
+  // pelo header x-webhook-secret, não por JWT (spec 5.5).
+  "functions": {
+    "notificar-prestador": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
