@@ -1,4 +1,4 @@
-// Cabeçalho + abas por perfil (visual do protótipo); abas ainda sem tela (Tasks 9–11) são placeholder.
+// Cabeçalho + abas por perfil (visual do protótipo); abas ainda sem tela (Task 11) são placeholder.
 // Mantém a solicitação aberta para edição (`aberta`), sincronizada com o tempo real.
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
@@ -6,6 +6,8 @@ import { useAuth } from '../data/auth.jsx'
 import { useSolicitacoes } from '../data/useSolicitacoes.js'
 import Formulario from './Formulario.jsx'
 import Painel from './Painel.jsx'
+import Indicadores from './Indicadores.jsx'
+import Atrasos from './Atrasos.jsx'
 import AtivarAlertas, { alertasAtivos } from './AtivarAlertas.jsx'
 import { useAlertaSonoro } from './useAlertaSonoro.js'
 
@@ -54,7 +56,7 @@ export default function Layout({ perfil }) {
             <button onClick={() => setAberta(null)}>Voltar à lista</button>
             <Formulario key={aberta.id} solicitacao={aberta} {...props} />
           </>
-        ) : ativa === 'Nova solicitação' ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : <p>{ativa}</p>}
+        ) : ativa === 'Nova solicitação' ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} /> : <p>{ativa}</p>}
       </main>
     </>
   )

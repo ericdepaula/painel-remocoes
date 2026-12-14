@@ -12,7 +12,7 @@ export function contaFranquia(sols) {
   return sols.reduce((n, s) => n + trajetos(s).filter((t) => t.chegada).length, 0);
 }
 
-// Atraso = minutos acima do limite (estritamente maior). Sem chegada: conta até agora (emAberto).
+// Atraso = diferença bruta (ms) estritamente maior que o limite; só `minutos` é arredondado. Sem chegada: conta até agora (emAberto).
 export function atrasos(sols, agoraMs, limiteMin) {
   const out = [];
   for (const s of sols) {
@@ -20,11 +20,11 @@ export function atrasos(sols, agoraMs, limiteMin) {
       if (!t.chamado) continue;
       const ini = new Date(t.chamado).getTime();
       if (t.chegada) {
-        const minutos = Math.round((new Date(t.chegada).getTime() - ini) / 60000);
-        if (minutos > limiteMin) out.push({ id: s.id, perna: t.perna, minutos, emAberto: false });
+        const ms = new Date(t.chegada).getTime() - ini;
+        if (ms > limiteMin * 60000) out.push({ id: s.id, perna: t.perna, minutos: Math.round(ms / 60000), emAberto: false });
       } else if (s.desf !== 'Cancelada') {
-        const minutos = Math.round((agoraMs - ini) / 60000);
-        if (minutos > limiteMin) out.push({ id: s.id, perna: t.perna, minutos, emAberto: true });
+        const ms = agoraMs - ini;
+        if (ms > limiteMin * 60000) out.push({ id: s.id, perna: t.perna, minutos: Math.round(ms / 60000), emAberto: true });
       }
     }
   }

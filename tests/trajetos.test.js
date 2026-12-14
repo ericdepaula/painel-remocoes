@@ -31,4 +31,14 @@ describe('atrasos', () => {
   it('ignora cancelada sem chegada', () => {
     expect(atrasos([s({ h_cham: min(-130), desf: 'Cancelada' })], t0, 120)).toEqual([]);
   });
+  it('compara a diferença bruta: 120 min 30 s com limite 120 é atraso', () => {
+    const r = atrasos([s({ h_upa: new Date(t0 + 120.5 * 60000).toISOString() })], t0, 120);
+    expect(r).toHaveLength(1);
+    expect(r[0].minutos).toBe(121);
+    expect(atrasos([s({ h_upa: min(120) })], t0, 120)).toEqual([]);
+  });
+  it('120 min 20 s também é atraso; só o minutos informado é arredondado', () => {
+    const r = atrasos([s({ h_upa: new Date(t0 + 120 * 60000 + 20000).toISOString() })], t0, 120);
+    expect(r).toEqual([{ id: 'R1', perna: 'ida', minutos: 120, emAberto: false }]);
+  });
 });

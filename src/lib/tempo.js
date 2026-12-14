@@ -27,3 +27,22 @@ export function formatarCurto(iso) {
   const p = partes(iso);
   return p ? `${p.day}/${p.month} ${p.hour}:${p.minute}` : '';
 }
+
+// dd/mm/aaaa HH:mm em Brasília (usado nas exportações).
+export function formatarCompleto(iso) {
+  const p = partes(iso);
+  return p ? `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}` : '';
+}
+
+// Minutos -> "2h10" / "45 min" / "—" (igual ao fmt() do protótipo).
+export function formatarMinutos(m) {
+  if (m == null) return '—';
+  if (m >= 60) return `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}`;
+  return `${Math.round(m)} min`;
+}
+
+// Mês corrente 'AAAA-MM' em Brasília (não UTC).
+export function mesAtual(agora = new Date()) {
+  const p = partes(agora.toISOString());
+  return `${p.year}-${p.month}`;
+}
