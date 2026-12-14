@@ -227,18 +227,16 @@ begin
   end loop;
 end $$;
 
--- Sem delete para ninguém.
+-- Sem delete para ninguém (a 0003 também revoga o privilégio de delete: erro 42501).
 create or replace function tests.test_sem_delete() returns setof text
 language plpgsql set search_path = public, extensions, tests as $$
 declare
   sid text;
-  n int;
 begin
   insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste', 'Teste') returning id into sid;
   perform tests.como('gestao');
-  delete from solicitacoes where id = sid;
-  get diagnostics n = row_count;
-  return next is(n, 0, 'delete como gestão afeta 0 linhas');
+  return next throws_ok(format($q$ delete from solicitacoes where id = %L $q$, sid),
+    '42501', null, 'gestão não apaga solicitação');
   perform tests.sair();
   return next is((select count(*) from solicitacoes where id = sid), 1::bigint, 'a solicitação continua lá');
 end $$;
