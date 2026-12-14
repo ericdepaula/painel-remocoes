@@ -72,5 +72,5 @@ supabase/functions/notificar-prestador/   Edge Function que envia o Web Push
 public/         sw.js (notificações), manifest, ícones, _redirects (SPA na Cloudflare)
 scripts/        db.mjs (banco via HTTPS), guarda.mjs (trava de produção), gerar-icones.mjs
 tests/          testes Vitest
-docs/           ARQUITETURA.md, OPERACAO.md, spec e plano
+docs/           ARQUITETURA.md, OPERACAO.md, PENDENCIAS.md (decisões e melhorias futuras), spec e plano
 ```
