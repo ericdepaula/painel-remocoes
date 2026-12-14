@@ -1,0 +1,34 @@
+import { describe, it, expect } from 'vitest';
+import { trajetos, contaFranquia, atrasos } from '../src/lib/trajetos.js';
+
+const t0 = Date.parse('2026-12-14T12:00:00Z');
+const min = (n) => new Date(t0 + n * 60000).toISOString();
+
+describe('trajetos', () => {
+  it('ida e volta só com h_cham2', () => {
+    expect(trajetos({ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_cham2: min(100), h_busca: min(120) }))
+      .toEqual([{ perna: 'ida', chamado: min(0), chegada: min(10) }, { perna: 'volta', chamado: min(100), chegada: min(120) }]);
+    expect(trajetos({ tipo: 'Transferência', h_cham: min(0), h_cham2: min(5) })).toHaveLength(1);
+  });
+  it('contaFranquia', () => {
+    expect(contaFranquia([
+      { tipo: 'Avaliação (ida e volta)', h_cham: min(0), h_upa: min(5), h_cham2: min(50), h_busca: min(60) },
+      { tipo: 'Transferência', h_cham: min(0), h_upa: min(5) },
+      { tipo: 'Transferência', h_cham: min(0), desf: 'Cancelada' },
+    ])).toBe(3);
+  });
+});
+
+describe('atrasos', () => {
+  const s = (o) => ({ id: 'R1', tipo: 'Transferência', desf: 'Em andamento', h_cham: min(0), ...o });
+  it('121 min conta, 120 não', () => {
+    expect(atrasos([s({ h_upa: min(121) })], t0, 120)).toEqual([{ id: 'R1', perna: 'ida', minutos: 121, emAberto: false }]);
+    expect(atrasos([s({ h_upa: min(120) })], t0, 120)).toEqual([]);
+  });
+  it('sem chegada há 130 min fica em aberto', () => {
+    expect(atrasos([s({ h_cham: min(-130) })], t0, 120)).toEqual([{ id: 'R1', perna: 'ida', minutos: 130, emAberto: true }]);
+  });
+  it('ignora cancelada sem chegada', () => {
+    expect(atrasos([s({ h_cham: min(-130), desf: 'Cancelada' })], t0, 120)).toEqual([]);
+  });
+});
