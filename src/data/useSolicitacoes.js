@@ -15,22 +15,31 @@ export function useSolicitacoes(competencia) {
   const [erro, setErro] = useState(null)
   const destinosRef = useRef([])
 
+  const reqRef = useRef(0)
+
   const recarregar = useCallback(async () => {
-    let q = supabase.from('solicitacoes').select('*, destinos(nome)').order('criado_em', { ascending: false })
-    if (competencia) q = q.eq('competencia', competencia)
-    const [s, c, d] = await Promise.all([
-      q,
-      supabase.from('config').select('*').eq('id', 1).single(),
-      supabase.from('destinos').select('*').order('nome'),
-    ])
-    const e = s.error || c.error || d.error
-    if (e) { setErro(e.message); setCarregando(false); return }
-    destinosRef.current = d.data || []
-    setDestinos(d.data || [])
-    setConfig(c.data)
-    setLista((s.data || []).map(achatar))
-    setErro(null)
-    setCarregando(false)
+    const meu = ++reqRef.current // descarta respostas de chamadas antigas
+    try {
+      let q = supabase.from('solicitacoes').select('*, destinos(nome)').order('criado_em', { ascending: false })
+      if (competencia) q = q.eq('competencia', competencia)
+      const [s, c, d] = await Promise.all([
+        q,
+        supabase.from('config').select('*').eq('id', 1).single(),
+        supabase.from('destinos').select('*').order('nome'),
+      ])
+      if (meu !== reqRef.current) return
+      const e = s.error || c.error || d.error
+      if (e) { setErro(e.message); return }
+      destinosRef.current = d.data || []
+      setDestinos(d.data || [])
+      setConfig(c.data)
+      setLista((s.data || []).map(achatar))
+      setErro(null)
+    } catch (e) {
+      if (meu === reqRef.current) setErro(e?.message || 'Falha ao carregar')
+    } finally {
+      if (meu === reqRef.current) setCarregando(false)
+    }
   }, [competencia])
 
   useEffect(() => {

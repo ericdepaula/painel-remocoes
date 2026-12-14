@@ -31,5 +31,5 @@ export async function atualizarConfig(campos) {
   return ok(await supabase.from('config').update(campos).eq('id', 1).select().single())
 }
 export async function buscarHistorico(id) {
-  return ok(await supabase.from('historico').select('*').eq('solicitacao_id', id).order('criado_em', { ascending: false }))
+  return ok(await supabase.from('historico').select('*').eq('solicitacao_id', id).order('em', { ascending: false }))
 }
