@@ -37,9 +37,11 @@ export function formatarCompleto(iso) {
 // Minutos -> "2h10" / "45 min" / "—" (igual ao fmt() do protótipo).
 export function formatarMinutos(m) {
   if (m == null) return '—';
-  if (m >= 60) return `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}`;
-  return `${Math.round(m)} min`;
+  const r = Math.round(m); // arredonda o total antes de separar horas/minutos (evita "1h60")
+  if (r >= 60) return `${Math.floor(r / 60)}h${String(r % 60).padStart(2, '0')}`;
+  return `${r} min`;
 }
+
 
 // Mês corrente 'AAAA-MM' em Brasília (não UTC).
 export function mesAtual(agora = new Date()) {

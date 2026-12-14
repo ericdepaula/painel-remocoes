@@ -7,5 +7,8 @@ test('formatarCompleto em Brasília dd/mm/aaaa HH:mm', () => {
 test('formatarMinutos', () => {
   expect(formatarMinutos(130)).toBe('2h10');
   expect(formatarMinutos(45)).toBe('45 min');
+  expect(formatarMinutos(119.6)).toBe('2h00');
+  expect(formatarMinutos(59.6)).toBe('1h00');
+  expect(formatarMinutos(59.4)).toBe('59 min');
   expect(formatarMinutos(null)).toBe('—');
 });

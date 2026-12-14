@@ -7,6 +7,15 @@ import { formatarCompleto, formatarMinutos, mesAtual } from '../lib/tempo.js'
 const COLUNAS = ['id', 'nome', 'trajeto', 'chamado', 'chegada', 'tempo', 'aberto']
 const CABECALHOS = { id: 'Nº', nome: 'Paciente', trajeto: 'Trajeto', chamado: 'Chamado', chegada: 'Chegada', tempo: 'Tempo', aberto: 'Em aberto' }
 
+// Linhas já formatadas para exportação (Brasília, ida/volta, "2h10", Sim/Não).
+export function linhasAtrasosCSV(linhas) {
+  return linhas.map((l) => ({
+    id: l.id, nome: l.nome, trajeto: l.perna, chamado: formatarCompleto(l.chamado), chegada: formatarCompleto(l.chegada),
+    tempo: formatarMinutos(l.minutos), aberto: l.emAberto ? 'Sim' : 'Não',
+  }))
+}
+export const csvAtrasos = (linhas) => paraCSV(linhasAtrasosCSV(linhas), COLUNAS, CABECALHOS)
+
 export default function Atrasos({ lista, config }) {
   const [mes, setMes] = useState(() => mesAtual())
   const sols = lista.filter((r) => r.competencia === mes)
@@ -17,11 +26,8 @@ export default function Atrasos({ lista, config }) {
     return { id: a.id, nome: s.nome, perna: a.perna, chamado: t.chamado, chegada: t.chegada, minutos: a.minutos, emAberto: a.emAberto }
   })
   function exportar() {
-    const rows = linhas.map((l) => ({
-      id: l.id, nome: l.nome, trajeto: l.perna, chamado: formatarCompleto(l.chamado), chegada: formatarCompleto(l.chegada),
-      tempo: formatarMinutos(l.minutos), aberto: l.emAberto ? 'Sim' : 'Não',
-    }))
-    const url = URL.createObjectURL(new Blob([paraCSV(rows, COLUNAS, CABECALHOS)], { type: 'text/csv;charset=utf-8' }))
+    const csv = csvAtrasos(linhas)
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
     a.href = url
     a.download = `remocoes-atrasos-${mes}.csv`
