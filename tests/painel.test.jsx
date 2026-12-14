@@ -126,3 +126,15 @@ test('nome vazio: não chama RPC e pede o nome', () => {
   expect(confirmarRecebimento).not.toHaveBeenCalled()
   expect(screen.getByLabelText('Seu nome')).toBeInTheDocument()
 })
+
+test('nome digitado por completo é enviado e o campo some após confirmar', async () => {
+  vi.useRealTimers()
+  render(<Painel perfil="prestador" lista={[sol('REM-1')]} config={config} onAbrir={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Recebido' }))
+  fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'C' } })
+  expect(screen.getByLabelText('Seu nome')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'Carlos' } })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Recebido' })) })
+  expect(confirmarRecebimento).toHaveBeenCalledWith('REM-1', 1, 'Carlos')
+  expect(screen.queryByLabelText('Seu nome')).toBeNull()
+})

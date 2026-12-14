@@ -37,6 +37,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
     setErro('')
     try {
       await confirmarRecebimento(r.id, perna, nome)
+      setPedirNome(false)
     } catch (err) {
       setErro(err?.message || 'Não foi possível confirmar o recebimento.')
     } finally {
@@ -53,7 +54,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
           {SITUACOES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
-      {pedirNome && !nome.trim() && (
+      {pedirNome && (
         <div className="tools">
           <label>Seu nome <input aria-label="Seu nome" placeholder="Informe seu nome para confirmar o recebimento" value={nome} onChange={(e) => setNome(e.target.value)} /></label>
         </div>
