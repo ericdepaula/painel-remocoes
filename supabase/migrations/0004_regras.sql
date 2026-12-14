@@ -37,8 +37,10 @@ revoke all on sequence public.historico_competencias_id_seq from anon, authentic
 
 -- BEFORE INSERT/UPDATE em solicitacoes: validações e travas (spec 5.7, 5.8, 5.9, 5.10).
 -- Ordem das checagens:
--- 1. (update, sem app.sistema) competência fechada -> 'Competência fechada'; desfecho há mais
---    de 24 h -> trava. Valem para todos os perfis: só a gestão reabre, pelas RPCs.
+-- 1. (sem app.sistema) competência fechada -> 'Competência fechada', no update (mês de OLD) e
+--    no insert (mês que antes_inserir_solicitacao calculou: não se cria solicitação num mês
+--    fechado, que depois ficaria travada); no update, desfecho há mais de 24 h -> trava.
+--    Valem para todos os perfis: só a gestão reabre, pelas RPCs.
 -- 2. Conteúdo. No update só checa o que a alteração envolve (colunas alteradas), para que um
 --    dado antigo não impeça as RPCs nem edições de outros campos:
 --    - horário mais de 5 min no futuro (tolerância para relógios desalinhados);
@@ -81,14 +83,16 @@ declare
   ant_campo text;
   ant_valor timestamptz;
 begin
-  -- 1. Travas (só update; o insert sempre cai na competência do mês corrente).
-  if tg_op = 'UPDATE' and not sistema then
+  -- 1. Travas.
+  if not sistema then
     -- "for share": espera um fechamento em andamento terminar e lê o estado já gravado.
+    -- No insert, new.competencia já foi calculada por antes_inserir_solicitacao (0001).
     if coalesce((select c.fechada from public.competencias c
-                 where c.mes = old.competencia for share), false) then
+                 where c.mes = case when tg_op = 'UPDATE' then old.competencia else new.competencia end
+                 for share), false) then
       raise exception 'Competência fechada' using errcode = 'P0001';
     end if;
-    if old.finalizado_em < now() - interval '24 hours' then
+    if tg_op = 'UPDATE' and old.finalizado_em < now() - interval '24 hours' then
       raise exception 'Solicitação encerrada há mais de 24 h. Peça à gestão para reabrir.'
         using errcode = 'P0001';
     end if;
@@ -269,8 +273,9 @@ end $$;
 revoke execute on function public.reabrir_solicitacao(text, text, text) from public, anon;
 grant execute on function public.reabrir_solicitacao(text, text, text) to authenticated;
 
--- Gestão fecha a competência (spec 5.8): nenhuma solicitação do mês pode mais ser alterada
--- nem reaberta. Cria a linha do mês se ainda não existir; falha se já estiver fechada.
+-- Gestão fecha a competência (spec 5.8): nenhuma solicitação do mês pode mais ser criada,
+-- alterada nem reaberta. Só meses já encerrados. Cria a linha do mês se ainda não existir;
+-- falha se já estiver fechada.
 create function public.fechar_competencia(p_mes text, p_nome text)
 returns void
 language plpgsql
@@ -288,6 +293,11 @@ begin
   end if;
   if p_mes is null or p_mes !~ '^\d{4}-(0[1-9]|1[0-2])$' then
     raise exception 'Mês inválido: use o formato AAAA-MM' using errcode = 'P0001';
+  end if;
+  -- Só meses encerrados (pelo calendário de Brasília): fechar o mês corrente ou um futuro
+  -- deixaria as solicitações novas sem poder ser criadas nem alteradas.
+  if p_mes >= public.competencia_de(now()) then
+    raise exception 'Só é possível fechar competências de meses já encerrados.' using errcode = 'P0001';
   end if;
 
   insert into public.competencias as c (mes, fechada, fechada_em, fechada_por_nome)

@@ -355,13 +355,19 @@ language plpgsql set search_path = public, extensions, tests as $$
 declare
   sid text;
   sid_canc text := tests.nova_cancelada();
-  v_mes text;
+  -- Mês passado distante (só meses encerrados podem ser fechados); as solicitações do teste
+  -- são levadas para ele como dono, com app.sistema (competencia é campo de sistema).
+  v_mes text := '2000-01';
   n0 bigint;
 begin
   insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste', 'Teste')
-  returning id, competencia into sid, v_mes;
+  returning id into sid;
+  perform set_config('app.sistema', 'on', true);
+  update solicitacoes set competencia = v_mes where id in (sid, sid_canc);
+  perform set_config('app.sistema', '', true);
   -- Garante o mês aberto no início, sem depender do estado do banco (desfeito ao final).
-  update competencias set fechada = false, fechada_em = null, fechada_por_nome = null where competencias.mes = v_mes;
+  insert into competencias (mes) values (v_mes) on conflict (mes) do update
+    set fechada = false, fechada_em = null, fechada_por_nome = null;
   select count(*) into n0 from historico_competencias h where h.mes = v_mes;
 
   perform tests.como('upa');
@@ -465,4 +471,37 @@ begin
   return next throws_ok(
     $q$ insert into public.historico_competencias (mes, acao, nome) values ('1999-02', 'fechada', 'X') $q$,
     '42501', null, 'upa não insere em historico_competencias');
+end $$;
+
+-- Só meses encerrados podem ser fechados: o corrente e os futuros são recusados.
+create or replace function tests.test_regras_fechar_so_mes_encerrado() returns setof text
+language plpgsql set search_path = public, extensions, tests as $$
+declare
+  atual text := competencia_de(now());
+  futuro text := competencia_de(now() + interval '40 days');
+begin
+  perform tests.como('gestao');
+  return next throws_ok(format($q$ select fechar_competencia(%L, 'Gil') $q$, atual),
+    'P0001', 'Só é possível fechar competências de meses já encerrados.', 'fechar o mês corrente falha');
+  return next throws_ok(format($q$ select fechar_competencia(%L, 'Gil') $q$, futuro),
+    'P0001', 'Só é possível fechar competências de meses já encerrados.', 'fechar o mês seguinte falha');
+  return next throws_ok($q$ select fechar_competencia('2099-01', 'Gil') $q$,
+    'P0001', 'Só é possível fechar competências de meses já encerrados.', 'fechar 2099-01 falha');
+end $$;
+
+-- Não se cria solicitação num mês fechado (simulado: o dono fecha direto o mês corrente).
+create or replace function tests.test_regras_insert_competencia_fechada() returns setof text
+language plpgsql set search_path = public, extensions, tests as $$
+begin
+  perform tests.sair();
+  insert into competencias (mes, fechada) values (competencia_de(now()), true)
+  on conflict (mes) do update set fechada = true;
+  perform tests.como('upa');
+  return next throws_ok(
+    $q$ insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste', 'Ana') $q$,
+    'P0001', 'Competência fechada', 'upa não cria solicitação em competência fechada');
+  perform tests.como('gestao');
+  return next throws_ok(
+    $q$ insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste', 'Gil') $q$,
+    'P0001', 'Competência fechada', 'gestão não cria solicitação em competência fechada');
 end $$;
