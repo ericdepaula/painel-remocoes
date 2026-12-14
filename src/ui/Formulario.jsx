@@ -150,6 +150,8 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
             <Campo ctx={ctx} nome="viat2" />
             <Campo ctx={ctx} nome="h_busca" tipo="data" />
             <Campo ctx={ctx} nome="h_ret" tipo="data" />
+            {/* Regra do banco (validar_solicitacao, 0006): Concluída sem retorno só com obs; Negado sempre exige h_ret. */}
+            <p className="hint wide">Para finalizar, registre o paciente de volta à unidade. Se o paciente ficou no destino (ex.: internado), escolha "Concluída" sem o retorno e explique em "Observações sobre o desfecho". "Negado – retorno à origem" sempre exige o retorno.</p>
           </fieldset>
         )}
 

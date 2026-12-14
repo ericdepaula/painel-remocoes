@@ -58,10 +58,12 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | `campos_gestao` ("preenchido pela gestão"): gestão acrescenta, prestador remove, cliente não controla | `0002`: `checar_campos()` |
 | Campos de sistema só mudam via `app.sistema='on'` (RPCs) | `0002` (`checar_campos`) + `0004` (RPCs) |
 | Histórico de alterações (linha por campo, `(criada)`, `(reaberta)`) | `0003`: `registrar_historico()`; `(reaberta)` na RPC `reabrir_solicitacao` (0004) |
-| Horário no futuro (tolerância 5 min), ordem dos horários, cancelamento exige quem/motivo, ida e volta só finaliza com `h_ret`, nome do paciente obrigatório | `0004`: `validar_solicitacao()` (`t2_validar`, `t2_validar_insert`) |
+| Horário no futuro (tolerância 5 min), ordem dos horários, cancelamento exige quem/motivo, ida e volta só finaliza com `h_ret` (exceção abaixo), nome do paciente obrigatório | `0004`: `validar_solicitacao()` (`t2_validar`, `t2_validar_insert`); versão atual na `0006` |
+| Ida e volta (Avaliação/Exame) em que o paciente **ficou no destino** (ex.: internado): "Concluída – paciente entregue no destino" finaliza sem `h_ret` **só se** "Observações sobre o desfecho" (`obs`) estiver preenchida; "Negado – retorno à origem" sempre exige `h_ret` (spec 5.9, "desfecho que dispensa retorno") | `0006`: `validar_solicitacao()` (regra 2d); dica no bloco de retorno de `src/ui/Formulario.jsx` |
 | `desf` / `finalizado_em` (preenchido ao sair de "Em andamento", zerado ao voltar) | `0004`: `validar_solicitacao()` |
 | Trava de 24 h após o desfecho (só gestão destrava, via `reabrir_solicitacao`) | `0004`: `validar_solicitacao()` |
 | Competência fechada: não altera, não cria, não reabre solicitação; só fecha mês já encerrado; reabrir competência exige motivo | `0004`: `validar_solicitacao()`, `fechar_competencia`, `reabrir_competencia` |
+| Não fecha competência com solicitação "Em andamento" (o alerta do prestador ficaria tocando sem ter como finalizar); a mensagem lista os números | `0006`: `fechar_competencia` (mensagem exibida em `Administracao.jsx`) |
 | Numeração `REM-AAAAMMDD-NN` e competência pela data de Brasília | `0001`: `proximo_id()`, `competencia_de()`, trigger `antes_inserir_solicitacao` |
 | RPCs (`confirmar_recebimento`, `reabrir_solicitacao`, `fechar_competencia`, `reabrir_competencia`) | `0004`; chamadas em `src/data/api.js` |
 | Alertas e criticidade (aguardando / atrasado / crítico: IOT ou vaga zero) | `src/lib/alertas.js` (`estadoAlerta`); recalculado a cada 30 s em `src/ui/Painel.jsx`; som em `useAlertaSonoro.js` |
@@ -69,7 +71,7 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`) |
 | Exportação CSV | `src/lib/exportacao.js`, `csv.js` (tela `Administracao.jsx`) |
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
-| Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`), `supabase/functions/notificar-prestador`, `src/data/push.js`, `public/sw.js` |
+| Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`; função `notificar_prestador` atualizada na `0006`), `supabase/functions/notificar-prestador`, `src/data/push.js`, `public/sw.js` |
 | Proteção de rotas por perfil | `src/App.jsx` (`RotaProtegida`) — conveniência; a segurança real é a RLS |
 
 ## Regras de ouro (leia antes de mexer)

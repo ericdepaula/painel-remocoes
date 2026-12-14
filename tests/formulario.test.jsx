@@ -133,3 +133,10 @@ test('histórico é buscado de novo quando a linha muda ou após salvar', async 
   fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
   await waitFor(() => expect(api.buscarHistorico).toHaveBeenCalledTimes(3))
 })
+
+// I5: ida e volta cujo paciente ficou no destino conclui sem retorno, explicando em Observações.
+test('ida e volta: dica de concluir sem retorno quando o paciente fica no destino', () => {
+  montar('upa', { ...base, tipo: 'Avaliação (ida e volta)' })
+  expect(screen.getByText(/Se o paciente ficou no destino.*Observações sobre o desfecho/)).toBeInTheDocument()
+  expect(screen.getByText(/Negado – retorno à origem.*exige/)).toBeInTheDocument()
+})

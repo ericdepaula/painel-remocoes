@@ -34,6 +34,11 @@ Authentication (a linha de `perfis` some junto).
 
 - **Fechar a competência** (Administração → Competências → Fechar competência): só meses já encerrados. Depois de
   fechada, nenhuma solicitação do mês pode ser criada, alterada ou reaberta. **Antes de fechar, exporte o backup.**
+  O banco **recusa** fechar enquanto houver solicitação do mês "Em andamento" e lista os números: abra cada uma e registre
+  o desfecho (concluída, negada ou cancelada) antes de fechar. (Sem isso o alerta do prestador tocaria sem fim.)
+- **Ida e volta em que o paciente ficou no destino** (ex.: internado após a avaliação): escolha "Concluída – paciente entregue
+  no destino" sem preencher o retorno e explique em "Observações sobre o desfecho" (obrigatório nesse caso). "Negado – retorno à
+  origem" sempre exige o horário de retorno.
 - **Reabrir a competência**: botão Reabrir, motivo obrigatório; fica registrado em `historico_competencias`.
   Feche de novo ao terminar a correção.
 - **Backup mensal (CSV):** Administração → Exportação → informe o mês (AAAA-MM) → "Solicitações (CSV)" e "Histórico (CSV)".
@@ -140,7 +145,8 @@ Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel 
 5. Prestador grava viatura e chegada; UPA vê sem recarregar; histórico mostra "Prestador (nome)".
 6. Gestão grava `h_dest` -> tag "preenchido pela gestão" aparece para o prestador.
 7. Horário de chegada no destino anterior à saída -> mensagem "Horário fora de ordem".
-8. Exame ida e volta: tentar concluir sem retorno -> bloqueado; com retorno -> indicadores contam 2 trajetos.
+8. Exame ida e volta: tentar concluir sem retorno e sem observação -> bloqueado; com retorno -> indicadores contam 2 trajetos;
+   (outro) concluir sem retorno com observação "paciente internado no destino" -> aceito.
 9. (Pule se ainda não houver mês encerrado.) Fechar a competência -> editar solicitação do mês é recusado; reabrir com motivo libera. (Só fecha mês encerrado: para testar,
    use um mês passado ou aguarde a virada; **solicitações de teste em produção** exigem a limpeza da seção "Apagar solicitações".)
 10. Abrir `/gestao` logado como prestador -> volta para `/prestador`. Acessar o site sem login -> tela de login.
