@@ -28,7 +28,8 @@ Copie `.env.example` para `.env` (o `.env` não vai para o git). Só os **nomes*
 | `VITE_VAPID_PUBLIC_KEY` | Frontend: chave pública do Web Push. |
 | `SUPABASE_ACCESS_TOKEN` | Só `scripts/db.mjs`: token pessoal da Management API. Nunca no frontend. |
 | `SUPABASE_PROJECT_REF` | Só `db.mjs`: ref do projeto alvo (opcional se `VITE_SUPABASE_URL` estiver preenchida). |
-| `SUPABASE_PROD_REF` | Só `db.mjs`: ref do projeto de **produção**. Se igual ao alvo, `seed` e `test` são recusados. |
+| `SUPABASE_DEV_REF` | Só `db.mjs`: ref do projeto de **desenvolvimento**. `seed` e `test` só rodam se o alvo for este (sem ela, são recusados). |
+| `SUPABASE_PROD_REF` | Só `db.mjs`: ref de produção (recusa extra para `seed`/`test`). Use no `.env.producao`. |
 | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `WEBHOOK_SECRET` | Segredos da Edge Function (`supabase secrets set`); `WEBHOOK_SECRET` também vai ao Vault. |
 | `NOTIFICAR_PRESTADOR_URL` | URL da Edge Function; vai ao Vault (`vault-set`). |
 
@@ -47,7 +48,7 @@ Copie `.env.example` para `.env` (o `.env` não vai para o git). Só os **nomes*
 | `node scripts/db.mjs vault-set <nome> <VARIAVEL>` | Grava um segredo no Vault com o valor da variável do `.env` (valor nunca é impresso). |
 | `node scripts/gerar-icones.mjs` | Regera `public/icon-192.png` e `icon-512.png`. |
 
-`seed` e `test` recusam rodar quando o projeto alvo é o `SUPABASE_PROD_REF`. Mesmo assim: **nunca aponte o `.env` para produção ao rodá-los.**
+`seed` e `test` só rodam se o projeto alvo for o `SUPABASE_DEV_REF` (falha fechada). Para produção use um arquivo à parte: `node scripts/db.mjs push --env .env.producao` (arquivos `.env.*` são ignorados pelo git; veja `docs/OPERACAO.md`).
 
 ### Por que existe o `scripts/db.mjs`
 

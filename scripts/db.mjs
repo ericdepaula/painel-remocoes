@@ -13,7 +13,8 @@
 //                                       Ex.: vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL
 //                                            vault-set notificar_prestador_secret WEBHOOK_SECRET (spec 5.5)
 //
-// seed e test são RECUSADOS se o projeto alvo for o SUPABASE_PROD_REF do .env (scripts/guarda.mjs).
+// Opção --env <arquivo> (padrão .env) escolhe o arquivo de variáveis, ex.: push --env .env.producao.
+// seed e test só rodam se o projeto alvo == SUPABASE_DEV_REF (falha fechada; scripts/guarda.mjs).
 //
 // Variáveis lidas do .env (nunca impressas): SUPABASE_ACCESS_TOKEN e SUPABASE_PROJECT_REF
 // (ou, na falta deste, o subdomínio de SUPABASE_URL / VITE_SUPABASE_URL).
@@ -27,9 +28,24 @@ import { recusaProducao } from './guarda.mjs'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 
+// Opção --env <arquivo> (padrão .env, relativo à raiz do projeto): escolhe o arquivo de variáveis.
+// Ex.: node scripts/db.mjs push --env .env.producao. Removida de argv antes de ler o comando.
+const argv = process.argv.slice(2)
+const iEnv = argv.indexOf('--env')
+let arqEnv = '.env'
+if (iEnv >= 0) {
+  arqEnv = argv[iEnv + 1]
+  if (!arqEnv) { console.error('--env exige o nome do arquivo (ex.: --env .env.producao)'); process.exit(2) }
+  argv.splice(iEnv, 2)
+}
+
 function lerEnv() {
   const env = { ...process.env }
-  const arq = join(raiz, '.env')
+  const arq = join(raiz, arqEnv)
+  if (!existsSync(arq) && arqEnv !== '.env') {
+    console.error(`arquivo de variáveis não encontrado: ${arqEnv}`)
+    process.exit(2)
+  }
   if (existsSync(arq)) {
     for (const linha of readFileSync(arq, 'utf8').split(/\r?\n/)) {
       const m = linha.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/)
@@ -150,9 +166,9 @@ end $$;`)
   console.log(`segredo ${nome} gravado no Vault`)
 }
 
-const [cmd, ...args] = process.argv.slice(2)
-// Guarda de produção: seed e test nunca rodam no projeto de SUPABASE_PROD_REF (ver guarda.mjs).
-const recusa = recusaProducao(cmd, ref, env.SUPABASE_PROD_REF)
+const [cmd, ...args] = argv
+// Guarda de produção: seed e test só rodam no projeto de SUPABASE_DEV_REF (ver guarda.mjs).
+const recusa = recusaProducao(cmd, ref, env.SUPABASE_DEV_REF, env.SUPABASE_PROD_REF)
 if (recusa) { console.error(recusa); process.exit(3) }
 const comandos = {
   push,

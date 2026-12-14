@@ -4,3 +4,5 @@ dist
 .env.local
 supabase/.temp
 .superpowers/
+.env.*
+!.env.example

@@ -3,8 +3,8 @@
 Guia prático para quem mantém o sistema. Para entender o código, veja `ARQUITETURA.md`.
 
 > **NUNCA rode `db:seed` nem `db:test` contra produção.** Eles criam usuários fictícios e apagam/alteram dados.
-> Defina `SUPABASE_PROD_REF` no `.env` da máquina que publica: o `db.mjs` recusa os dois comandos nesse projeto.
-> Mesmo assim, confira o `.env` antes de rodar qualquer coisa.
+> O `db.mjs` só os executa se o projeto alvo for o `SUPABASE_DEV_REF` (ref do projeto de desenvolvimento, definido no `.env` de dev);
+> sem essa variável, ou com outro ref, ele recusa (falha fechada). Produção usa o arquivo `.env.producao` (veja abaixo), que **não** deve ter `SUPABASE_DEV_REF`.
 
 ## Contas de acesso
 
@@ -84,10 +84,12 @@ Faça uma vez, na ordem. `<ref>` = ref do projeto de produção (Dashboard → P
 1. Dashboard → New project, nome `remocoes`, região **South America (São Paulo)**. (O projeto de desenvolvimento está em us-east-1:
    serve apenas para dados fictícios; dados de pacientes só em São Paulo.)
 2. Anote URL, chave `anon` (Project Settings → API) e o ref.
-3. Em uma cópia do `.env` apontada para produção, preencha `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`,
-   `SUPABASE_PROJECT_REF=<ref>` e `SUPABASE_PROD_REF=<ref>`. **Não rode `seed`.**
-4. `npm run db:push` (aplica 0001–0005). Alternativa em rede aberta: `npx supabase link --project-ref <ref>` e `npx supabase db push`.
-5. Confirme: `node scripts/db.mjs sql "select count(*) from public.config"` deve devolver 1.
+3. Crie o arquivo `.env.producao` na raiz do projeto (copie `.env.example`; ele é ignorado pelo git) e preencha `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF=<ref>` e `SUPABASE_PROD_REF=<ref>`; deixe `SUPABASE_DEV_REF` vazio.
+   O `db.mjs` e o Vite só leem o `.env` por padrão: **todo comando de produção usa `--env .env.producao`** (`node scripts/db.mjs <comando> --env .env.producao`).
+   O build da Cloudflare não lê arquivo nenhum: usa as variáveis cadastradas no painel dela (passo 4). **Não rode `seed` nem `test`.**
+4. `node scripts/db.mjs push --env .env.producao` (aplica todas as migrations). Alternativa em rede aberta: `npx supabase link --project-ref <ref>` e `npx supabase db push`.
+5. Confirme: `node scripts/db.mjs sql "select count(*) from public.config" --env .env.producao` deve devolver 1.
 
 ### 2. Usuários e perfis
 
@@ -105,14 +107,14 @@ insert into public.perfis (user_id, perfil) values
 ### 3. Push (chaves VAPID NOVAS)
 
 1. Gere um par **novo** para produção (não reutilize o de desenvolvimento): `npx web-push generate-vapid-keys`.
-2. No `.env` de produção: `VITE_VAPID_PUBLIC_KEY` (pública), `VAPID_PRIVATE_KEY` (privada), `VAPID_SUBJECT=mailto:<e-mail de contato>`,
+2. No `.env.producao`: `VITE_VAPID_PUBLIC_KEY` (pública; é o mesmo valor do `VAPID_PUBLIC_KEY` da função, no passo 3), `VAPID_PRIVATE_KEY` (privada), `VAPID_SUBJECT=mailto:<e-mail de contato>`,
    `WEBHOOK_SECRET=<texto aleatório longo>`, `NOTIFICAR_PRESTADOR_URL=https://<ref>.supabase.co/functions/v1/notificar-prestador`.
 3. Segredos da função (Supabase CLI logada: `npx supabase login`; `npx supabase link --project-ref <ref>`):
    `npx supabase secrets set VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> VAPID_SUBJECT=mailto:<contato> WEBHOOK_SECRET=<segredo>`
 4. `npx supabase functions deploy notificar-prestador --no-verify-jwt` (a autenticação é o header `x-webhook-secret`, não o JWT).
-5. Vault (valores lidos do `.env`, nunca impressos):
-   `node scripts/db.mjs vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL`
-   `node scripts/db.mjs vault-set notificar_prestador_secret WEBHOOK_SECRET`
+5. Vault (valores lidos do `.env.producao`, nunca impressos):
+   `node scripts/db.mjs vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL --env .env.producao`
+   `node scripts/db.mjs vault-set notificar_prestador_secret WEBHOOK_SECRET --env .env.producao`
    (Não existe "Database Webhook" no Dashboard: o gatilho da migration 0005 faz esse papel.)
 
 ### 4. Cloudflare Pages
@@ -135,7 +137,7 @@ Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel 
 6. Gestão grava `h_dest` -> tag "preenchido pela gestão" aparece para o prestador.
 7. Horário de chegada no destino anterior à saída -> mensagem "Horário fora de ordem".
 8. Exame ida e volta: tentar concluir sem retorno -> bloqueado; com retorno -> indicadores contam 2 trajetos.
-9. Fechar a competência -> editar solicitação do mês é recusado; reabrir com motivo libera. (Só fecha mês encerrado: para testar,
+9. (Pule se ainda não houver mês encerrado.) Fechar a competência -> editar solicitação do mês é recusado; reabrir com motivo libera. (Só fecha mês encerrado: para testar,
    use um mês passado ou aguarde a virada; **solicitações de teste em produção** exigem a limpeza da seção "Apagar solicitações".)
 10. Abrir `/gestao` logado como prestador -> volta para `/prestador`. Acessar o site sem login -> tela de login.
 
@@ -144,5 +146,5 @@ Ao final, remova as solicitações de teste (seção "Apagar solicitações").
 ### 6. Encerramento do desenvolvimento
 
 **Revogue o token de acesso do Supabase** usado pelo `db.mjs` (Dashboard → Account → Access Tokens → Revoke) e apague
-`SUPABASE_ACCESS_TOKEN` do `.env`. Gere um token novo só quando precisar aplicar uma migration. Guarde as chaves VAPID privadas
+`SUPABASE_ACCESS_TOKEN` do `.env` e do `.env.producao`. Gere um token novo só quando precisar aplicar uma migration. Guarde as chaves VAPID privadas
 e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere novos, refaça os passos 3.3–3.5 e peça ao prestador para reabrir o painel.
