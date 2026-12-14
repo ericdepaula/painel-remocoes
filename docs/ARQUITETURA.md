@@ -73,6 +73,7 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
 | Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`; função `notificar_prestador` atualizada na `0006`), `supabase/functions/notificar-prestador`, `src/data/push.js`, `public/sw.js` |
 | Proteção de rotas por perfil | `src/App.jsx` (`RotaProtegida`) — conveniência; a segurança real é a RLS |
+| Leitura do perfil: uma vez por usuário (não a cada renovação do token); falha de rede mantém o perfil e tenta de novo (1 s, 2 s… até 30 s) com aviso na tela; só "consulta ok e sem linha em `perfis`" mostra "Conta sem perfil" + Sair | `src/data/auth.jsx` (`AuthProvider`), `src/App.jsx` (`Carregando`, `SemPerfil`) |
 
 ## Regras de ouro (leia antes de mexer)
 

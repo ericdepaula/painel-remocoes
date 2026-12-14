@@ -37,3 +37,19 @@ test('abas por perfil', () => {
   expect(ABAS_POR_PERFIL.prestador).toHaveLength(2)
   expect(ABAS_POR_PERFIL.gestao).toHaveLength(5)
 })
+
+test('sessão válida sem perfil: mostra "Conta sem perfil" com Sair (não o login)', () => {
+  const sair = vi.fn()
+  useAuth.mockReturnValue({ sessao: {}, perfil: null, carregando: false, sair, entrar: vi.fn() })
+  montar('/prestador')
+  expect(screen.getByText(/Conta sem perfil/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
+  screen.getByRole('button', { name: 'Sair' }).click()
+  expect(sair).toHaveBeenCalled()
+})
+
+test('carregando com falha de rede mostra o aviso de nova tentativa', () => {
+  useAuth.mockReturnValue({ sessao: {}, perfil: null, carregando: true, erroPerfil: 'Sem conexão com o servidor. Tentando de novo…' })
+  montar('/prestador')
+  expect(screen.getByText(/Tentando de novo/)).toBeInTheDocument()
+})
