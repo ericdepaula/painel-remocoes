@@ -1,5 +1,6 @@
 // Grupos de campos (quem edita o quê), listas fixas e rótulos do protótipo.
-// Espelha o SQL da migration 0003/0004: se mudar aqui, mude lá (spec 5.3).
+// Espelha as listas de checar_campos() em supabase/migrations/0002_permissoes.sql (e os rótulos
+// de validar_solicitacao() na 0004): se mudar aqui, mude lá (spec 5.3).
 export const CAMPOS_UPA = ['sisreg', 'nome', 'idade', 'hd', 'recurso', 'tipo', 'destino_id', 'destino_outro', 'solic', 'iot', 'dva', 'dva_qual', 'acomp', 'pront', 'vaga_zero', 'h_vaga', 'h_cham', 'h_lig', 'h_cham2'];
 export const CAMPOS_PRESTADOR = ['viat', 'h_upa', 'h_sai', 'h_dest', 'h_lib', 'obs_pre', 'viat2', 'h_busca', 'h_ret'];
 export const CAMPOS_AMBOS = ['desf', 'canc_por', 'h_canc', 'mot_canc', 'mot_det', 'obs'];

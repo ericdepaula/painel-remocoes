@@ -1,0 +1,117 @@
+# Arquitetura
+
+## Visão geral
+
+```mermaid
+flowchart LR
+  subgraph Navegador
+    SPA[React SPA<br/>src/ui + src/data]
+    SW[Service Worker<br/>public/sw.js]
+  end
+  subgraph Supabase
+    AUTH[Auth]
+    REST[PostgREST]
+    RT[Realtime]
+    subgraph PG[Postgres]
+      TR[RLS + triggers<br/>checar_campos, validar, historico]
+      RPC[RPCs<br/>confirmar_recebimento, reabrir_*, fechar_*]
+      NET[pg_net + Vault]
+    end
+    EF[Edge Function<br/>notificar-prestador]
+  end
+  PUSH[Servico de push<br/>do navegador]
+  SPA -->|login| AUTH
+  SPA -->|insert/update/select/rpc| REST --> TR
+  REST --> RPC
+  RT -->|mudancas em solicitacoes| SPA
+  TR -->|AFTER INSERT/UPDATE| NET -->|POST + x-webhook-secret| EF
+  EF -->|Web Push VAPID| PUSH --> SW
+```
+
+O frontend fala **direto** com o Supabase (sem servidor próprio). Quem decide o que pode ser
+gravado é o banco: um cliente que chame a API sem passar pela tela recebe as mesmas recusas.
+O frontend envia só os campos alterados e mostra a mensagem de erro do banco (já em português).
+
+## Tabelas
+
+| Tabela | Colunas principais |
+|---|---|
+| `perfis` | `user_id` (auth.users), `perfil` (`upa`/`prestador`/`gestao`). Sem linha aqui o usuário não acessa nada. |
+| `config` | Linha única `id=1`: `gestao_edita_prestador` (true), `franquia` (400), `limite_atraso_min` (120), `limite_confirmacao_min` (5). |
+| `destinos` | `id`, `nome`, `ativo` (desativa-se, não se apaga). |
+| `competencias` | `mes` ('AAAA-MM'), `fechada`, `fechada_em`, `fechada_por_nome`. |
+| `historico_competencias` | Fechamentos/reaberturas: `mes`, `acao`, `motivo`, `nome`, `em`. |
+| `contador_diario` | `dia`, `n`: só o banco escreve (numeração). |
+| `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_ret`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. |
+| `historico` | Uma linha por campo alterado: `solicitacao_id`, `campo`, `valor_anterior`, `valor_novo`, `perfil`, `nome`, `em`. |
+| `push_inscricoes` | `endpoint`, `p256dh`, `auth`, `user_id`: um aparelho do prestador por linha. |
+
+"Atendimento cancelado" é `desf = 'Cancelada'` (não existe coluna `cancel`). Toda data/hora é
+gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo.js`).
+
+## Regra → onde está implementada
+
+| Regra | Onde |
+|---|---|
+| Quem vê o quê (RLS), quem cria solicitação (UPA e gestão), ninguém apaga | `0002_permissoes.sql` (policies; sem policy de delete) + `revoke` na 0003 |
+| Permissão por perfil e por campo (UPA, prestador, gestão; gestão só edita campos do prestador se `config.gestao_edita_prestador`) | `0002`: `checar_campos()` (trigger `t1_checar_campos`) e `checar_campos_insert()`; espelho no front em `src/lib/campos.js` (`camposEditaveis`) |
+| `campos_gestao` ("preenchido pela gestão"): gestão acrescenta, prestador remove, cliente não controla | `0002`: `checar_campos()` |
+| Campos de sistema só mudam via `app.sistema='on'` (RPCs) | `0002` (`checar_campos`) + `0004` (RPCs) |
+| Histórico de alterações (linha por campo, `(criada)`, `(reaberta)`) | `0003`: `registrar_historico()`; `(reaberta)` na RPC `reabrir_solicitacao` (0004) |
+| Horário no futuro (tolerância 5 min), ordem dos horários, cancelamento exige quem/motivo, ida e volta só finaliza com `h_ret`, nome do paciente obrigatório | `0004`: `validar_solicitacao()` (`t2_validar`, `t2_validar_insert`) |
+| `desf` / `finalizado_em` (preenchido ao sair de "Em andamento", zerado ao voltar) | `0004`: `validar_solicitacao()` |
+| Trava de 24 h após o desfecho (só gestão destrava, via `reabrir_solicitacao`) | `0004`: `validar_solicitacao()` |
+| Competência fechada: não altera, não cria, não reabre solicitação; só fecha mês já encerrado; reabrir competência exige motivo | `0004`: `validar_solicitacao()`, `fechar_competencia`, `reabrir_competencia` |
+| Numeração `REM-AAAAMMDD-NN` e competência pela data de Brasília | `0001`: `proximo_id()`, `competencia_de()`, trigger `antes_inserir_solicitacao` |
+| RPCs (`confirmar_recebimento`, `reabrir_solicitacao`, `fechar_competencia`, `reabrir_competencia`) | `0004`; chamadas em `src/data/api.js` |
+| Alertas e criticidade (aguardando / atrasado / crítico: IOT ou vaga zero) | `src/lib/alertas.js` (`estadoAlerta`); recalculado a cada 30 s em `src/ui/Painel.jsx`; som em `useAlertaSonoro.js` |
+| Franquia (trajetos com chegada) e atrasos | `src/lib/trajetos.js` (`contaFranquia`, `atrasos`) |
+| Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`) |
+| Exportação CSV | `src/lib/exportacao.js`, `csv.js` (tela `Administracao.jsx`) |
+| Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
+| Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`), `supabase/functions/notificar-prestador`, `src/data/push.js`, `public/sw.js` |
+| Proteção de rotas por perfil | `src/App.jsx` (`RotaProtegida`) — conveniência; a segurança real é a RLS |
+
+## Regras de ouro (leia antes de mexer)
+
+1. **Grupos de campos em dois lugares.** `CAMPOS_UPA`, `CAMPOS_PRESTADOR` e `CAMPOS_AMBOS` existem em
+   `src/lib/campos.js` **e** nas listas de `checar_campos()` / `checar_campos_insert()` (0002; a 0003 já
+   substitui a de insert). Os rótulos usados nas mensagens de `validar_solicitacao()` (0004) espelham `ROTULOS`.
+   Mudou um, mude o outro.
+2. **Toda atualização precisa enviar `editado_por_nome`.** `api.js` já faz. O banco não distingue "campo
+   omitido" de "campo igual", então sem esse campo `checar_campos` recusa ("Informe seu nome") e o histórico
+   perderia o autor. Quem escrever SQL manual em `solicitacoes` deve incluí-lo.
+3. **`app.sistema` só com `set_config('app.sistema','on',true)`** (o `true` = local à transação), nunca em nível de
+   sessão: o pool de conexões do Supabase vazaria o "modo sistema" para outros clientes. Desligue logo após o update.
+4. **Nunca edite uma migration já aplicada.** Crie uma nova (`0006_...`) e use `create or replace function`
+   (foi assim que a 0003 corrigiu a função da 0002).
+5. Triggers do mesmo evento disparam em ordem alfabética: `t1_` (permissões) → `t2_` (validação) → `t3_` (push).
+
+## Como adicionar um campo novo (passo a passo)
+
+Exemplo: `placa_apoio` (texto, preenchido pelo prestador).
+
+1. **Migration nova** `supabase/migrations/0006_placa_apoio.sql` com comentário inicial em português:
+   `alter table public.solicitacoes add column placa_apoio text;`
+2. **`src/lib/campos.js`**: coloque a coluna no grupo certo (`CAMPOS_UPA`, `CAMPOS_PRESTADOR` ou `CAMPOS_AMBOS`)
+   e um rótulo em `ROTULOS` (o rótulo alimenta histórico e CSV).
+3. **`checar_campos()`**: na mesma migration 0006, reescreva com `create or replace function public.checar_campos()`
+   copiando a versão da 0002 e acrescentando a coluna na lista do grupo. Se o campo for do prestador, faça o
+   mesmo com `checar_campos_insert()` (copie a versão da 0003). Sem isso o banco recusa o campo.
+4. **Se for campo de horário (`h_...`)**: ele entra na checagem de futuro automaticamente (prefixo `h_`).
+   Para entrar na ordem, acrescente-o à `cadeia` e ao `rotulos` de `validar_solicitacao()` (`create or replace`
+   na 0006, copiando a da 0004) e confira `src/lib/trajetos.js`/`indicadores.js` se ele afeta cálculos.
+5. **Formulário**: adicione o input em `src/ui/Formulario.jsx` (componentes em `src/ui/form/`) e, se for data/hora,
+   a conversão em `src/lib/form.js`.
+6. **Testes**: pgTAP em `supabase/tests/` (permissão por perfil, validação) e Vitest em `tests/` (formulário/form.js).
+   Rode `npm run db:push`, `npm run db:test` (desenvolvimento) e `npm test`.
+7. Em produção: `npm run db:push` com o `.env` apontando para ela (veja `docs/OPERACAO.md`).
+
+## Push (resumo)
+
+O gatilho `notificar_prestador` (0005) roda após INSERT/UPDATE e só dispara quando a solicitação é nova ou
+`h_cham2` passou de vazio a preenchido. Lê a URL e o segredo do **Vault** (`notificar_prestador_url`,
+`notificar_prestador_secret`) e faz POST via `pg_net` (assíncrono, depois do commit). A Edge Function valida o
+header `x-webhook-secret`, lê as inscrições dos prestadores e envia o push (sem nome do paciente nem HD, para não
+aparecer na tela bloqueada). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
+Inscrições expiradas (404/410) ou de outra chave VAPID (403) são apagadas; o painel refaz a inscrição ao abrir.

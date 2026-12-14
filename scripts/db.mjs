@@ -4,7 +4,7 @@
 //
 // Uso:
 //   node scripts/db.mjs push            aplica migrations ainda não aplicadas (em ordem de nome)
-//   node scripts/db.mjs seed            roda supabase/seed.sql (idempotente; só desenvolvimento)
+//   node scripts/db.mjs seed            roda supabase/seed.sql (idempotente; SÓ DESENVOLVIMENTO)
 //   node scripts/db.mjs test            carrega supabase/tests/*.sql e roda runtests('tests','^test_')
 //   node scripts/db.mjs sql "<query>"   consulta avulsa; imprime as linhas em JSON
 //   node scripts/db.mjs vault-set <nome> <VARIAVEL>
@@ -12,6 +12,8 @@
 //                                       valor da variável <VARIAVEL> do .env (valor nunca impresso).
 //                                       Ex.: vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL
 //                                            vault-set notificar_prestador_secret WEBHOOK_SECRET (spec 5.5)
+//
+// seed e test são RECUSADOS se o projeto alvo for o SUPABASE_PROD_REF do .env (scripts/guarda.mjs).
 //
 // Variáveis lidas do .env (nunca impressas): SUPABASE_ACCESS_TOKEN e SUPABASE_PROJECT_REF
 // (ou, na falta deste, o subdomínio de SUPABASE_URL / VITE_SUPABASE_URL).
@@ -21,6 +23,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { recusaProducao } from './guarda.mjs'
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -148,6 +151,9 @@ end $$;`)
 }
 
 const [cmd, ...args] = process.argv.slice(2)
+// Guarda de produção: seed e test nunca rodam no projeto de SUPABASE_PROD_REF (ver guarda.mjs).
+const recusa = recusaProducao(cmd, ref, env.SUPABASE_PROD_REF)
+if (recusa) { console.error(recusa); process.exit(3) }
 const comandos = {
   push,
   seed,

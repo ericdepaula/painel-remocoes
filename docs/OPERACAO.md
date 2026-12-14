@@ -1,0 +1,148 @@
+# Operação
+
+Guia prático para quem mantém o sistema. Para entender o código, veja `ARQUITETURA.md`.
+
+> **NUNCA rode `db:seed` nem `db:test` contra produção.** Eles criam usuários fictícios e apagam/alteram dados.
+> Defina `SUPABASE_PROD_REF` no `.env` da máquina que publica: o `db.mjs` recusa os dois comandos nesse projeto.
+> Mesmo assim, confira o `.env` antes de rodar qualquer coisa.
+
+## Contas de acesso
+
+São 3 contas compartilhadas, uma por perfil (e-mails de função, ex.: `upa@...`, `prestador@...`, `gestao@...`):
+
+| Perfil | Vê | Pode |
+|---|---|---|
+| `upa` | tudo | criar solicitações; editar campos da UPA e o desfecho |
+| `prestador` | tudo | confirmar recebimento ("Recebido"); editar campos do prestador e o desfecho; recebe push |
+| `gestao` | tudo | criar; editar campos da UPA e (se ligado) do prestador; reabrir solicitação; fechar/reabrir competência; administração |
+
+Cada pessoa informa o **"Seu nome"** na tela ao gravar; é ele que aparece no histórico.
+
+**Trocar senha:** Supabase Dashboard → Authentication → Users → o usuário → "Send password recovery" ou
+"Update user" (definir nova senha). **Adicionar uma pessoa/conta:** Authentication → Users → "Add user"
+(marque "Auto Confirm User") e depois, no SQL Editor:
+
+```sql
+insert into public.perfis (user_id, perfil)
+values ('<UUID do usuário em Authentication>', '<upa | prestador | gestao>');
+```
+
+Sem a linha em `perfis` o usuário entra, mas não enxerga nada. Para remover acesso: apague o usuário em
+Authentication (a linha de `perfis` some junto).
+
+## Rotina
+
+- **Fechar a competência** (Administração → Competências → Fechar competência): só meses já encerrados. Depois de
+  fechada, nenhuma solicitação do mês pode ser criada, alterada ou reaberta. **Antes de fechar, exporte o backup.**
+- **Reabrir a competência**: botão Reabrir, motivo obrigatório; fica registrado em `historico_competencias`.
+  Feche de novo ao terminar a correção.
+- **Backup mensal (CSV):** Administração → Exportação → informe o mês (AAAA-MM) → "Solicitações (CSV)" e "Histórico (CSV)".
+  Guarde os dois arquivos fora do computador de trabalho. O plano gratuito do Supabase não garante backups automáticos.
+- **Desligar "gestão preenche campos do prestador":** Administração → caixa de seleção da configuração. Desligada, a gestão
+  deixa de poder gravar esses campos (o banco recusa). Campos já preenchidos pela gestão continuam marcados na tela do prestador.
+- **Destinos:** Administração → Destinos: adicionar novo, Ativar/Desativar (não se apaga; destinos desativados somem do formulário
+  mas continuam nas solicitações antigas). Cadastre os destinos reais logo após publicar.
+- **Franquia e limites** (400 remoções, 120 min de atraso, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
+  `update public.config set franquia = 450 where id = 1;`
+
+## Janela de 24 h e reabertura
+
+Depois que o desfecho sai de "Em andamento", há **24 h** para corrigir. Passado esse prazo o banco recusa ("Solicitação encerrada há mais de 24 h").
+Dentro da janela, UPA e prestador podem voltar a situação para "Em andamento" e finalizar de novo — isso **renova** o prazo
+(`finalizado_em` é refeito) e tudo aparece no histórico. Depois das 24 h só a gestão destrava: abra a solicitação → Reabrir, informando o
+motivo (abre nova janela de 24 h). Não funciona em competência fechada: reabra a competência antes.
+
+## Apagar solicitações
+
+Pela tela ninguém apaga. Solicitação com histórico **não pode ser apagada** (chave estrangeira em `historico`). Limpeza excepcional
+(ex.: lançamento de teste) exige, no SQL Editor como admin (`postgres`), apagar primeiro o histórico e depois a solicitação:
+
+```sql
+delete from public.historico where solicitacao_id = 'REM-AAAAMMDD-NN';
+delete from public.solicitacoes where id = 'REM-AAAAMMDD-NN';
+```
+
+O número da solicitação não é reaproveitado (o contador diário não volta).
+
+## Notas sobre push / pg_net
+
+- O envio do push é feito pelo gatilho `notificar_prestador` usando a extensão `pg_net`, a partir do Vault. Se parar de notificar,
+  confira nesta ordem: (1) os dois segredos existem (`select name from vault.decrypted_secrets;`: `notificar_prestador_url` e
+  `notificar_prestador_secret`); (2) o `WEBHOOK_SECRET` da função é igual ao do Vault; (3) respostas da requisição:
+  `select * from net._http_response order by id desc limit 5;` (precisa ser o dono/`postgres`); (4) logs da função no Dashboard.
+- Se a extensão `pg_net` for reinstalada ou os privilégios do schema `net` forem alterados, o dono do gatilho (`postgres`) precisa
+  continuar podendo executar `net.http_post`. Falhas aparecem como WARNING no log do Postgres e **não** impedem a gravação.
+- O aparelho do prestador precisa ter aceitado a permissão de notificações (botão "Ativar alertas" na tela do prestador). No iPhone o
+  push só funciona com o painel instalado na tela de início.
+
+## Publicar em produção
+
+Faça uma vez, na ordem. `<ref>` = ref do projeto de produção (Dashboard → Project Settings → General).
+
+### 1. Projeto Supabase de produção
+
+1. Dashboard → New project, nome `remocoes`, região **South America (São Paulo)**. (O projeto de desenvolvimento está em us-east-1:
+   serve apenas para dados fictícios; dados de pacientes só em São Paulo.)
+2. Anote URL, chave `anon` (Project Settings → API) e o ref.
+3. Em uma cópia do `.env` apontada para produção, preencha `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`,
+   `SUPABASE_PROJECT_REF=<ref>` e `SUPABASE_PROD_REF=<ref>`. **Não rode `seed`.**
+4. `npm run db:push` (aplica 0001–0005). Alternativa em rede aberta: `npx supabase link --project-ref <ref>` e `npx supabase db push`.
+5. Confirme: `node scripts/db.mjs sql "select count(*) from public.config"` deve devolver 1.
+
+### 2. Usuários e perfis
+
+1. Dashboard → Authentication → Users → Add user (Auto Confirm), três vezes: e-mails `upa@...`, `prestador@...`, `gestao@...`, senhas fortes.
+2. Dashboard → Authentication → Sign In / Providers → Email → desligue **"Allow new users to sign up"** (cadastro público desligado).
+3. SQL Editor (troque pelos UUIDs da lista de usuários):
+
+```sql
+insert into public.perfis (user_id, perfil) values
+  ('<UUID upa>',       'upa'),
+  ('<UUID prestador>', 'prestador'),
+  ('<UUID gestao>',    'gestao');
+```
+
+### 3. Push (chaves VAPID NOVAS)
+
+1. Gere um par **novo** para produção (não reutilize o de desenvolvimento): `npx web-push generate-vapid-keys`.
+2. No `.env` de produção: `VITE_VAPID_PUBLIC_KEY` (pública), `VAPID_PRIVATE_KEY` (privada), `VAPID_SUBJECT=mailto:<e-mail de contato>`,
+   `WEBHOOK_SECRET=<texto aleatório longo>`, `NOTIFICAR_PRESTADOR_URL=https://<ref>.supabase.co/functions/v1/notificar-prestador`.
+3. Segredos da função (Supabase CLI logada: `npx supabase login`; `npx supabase link --project-ref <ref>`):
+   `npx supabase secrets set VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> VAPID_SUBJECT=mailto:<contato> WEBHOOK_SECRET=<segredo>`
+4. `npx supabase functions deploy notificar-prestador --no-verify-jwt` (a autenticação é o header `x-webhook-secret`, não o JWT).
+5. Vault (valores lidos do `.env`, nunca impressos):
+   `node scripts/db.mjs vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL`
+   `node scripts/db.mjs vault-set notificar_prestador_secret WEBHOOK_SECRET`
+   (Não existe "Database Webhook" no Dashboard: o gatilho da migration 0005 faz esse papel.)
+
+### 4. Cloudflare Pages
+
+1. Workers & Pages → Create → Pages → conectar o repositório (ou `npm run build` e `npx wrangler pages deploy dist`).
+2. Build command `npm run build`; output directory `dist`; Node 22 (variável `NODE_VERSION=22`).
+3. Variáveis de ambiente (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY`.
+4. `public/_redirects` (`/* /index.html 200`) já faz as rotas `/upa`, `/prestador`, `/gestao` funcionarem ao recarregar.
+5. Depois do deploy, entre em Administração e cadastre os destinos reais.
+
+### 5. Roteiro de teste manual
+
+Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel e ative os alertas). Cada item deve acontecer:
+
+1. UPA cria solicitação comum -> aparece no celular em menos de 5 s, com som, título "(1) Remoções" e notificação push.
+2. Sem confirmar por 5 min -> linha vermelha na UPA com "Acione o prestador por telefone".
+3. Nova solicitação com IOT = Sim -> vermelha imediatamente e som crítico.
+4. Prestador clica Recebido -> some o alerta nos dois aparelhos.
+5. Prestador grava viatura e chegada; UPA vê sem recarregar; histórico mostra "Prestador (nome)".
+6. Gestão grava `h_dest` -> tag "preenchido pela gestão" aparece para o prestador.
+7. Horário de chegada no destino anterior à saída -> mensagem "Horário fora de ordem".
+8. Exame ida e volta: tentar concluir sem retorno -> bloqueado; com retorno -> indicadores contam 2 trajetos.
+9. Fechar a competência -> editar solicitação do mês é recusado; reabrir com motivo libera. (Só fecha mês encerrado: para testar,
+   use um mês passado ou aguarde a virada; **solicitações de teste em produção** exigem a limpeza da seção "Apagar solicitações".)
+10. Abrir `/gestao` logado como prestador -> volta para `/prestador`. Acessar o site sem login -> tela de login.
+
+Ao final, remova as solicitações de teste (seção "Apagar solicitações").
+
+### 6. Encerramento do desenvolvimento
+
+**Revogue o token de acesso do Supabase** usado pelo `db.mjs` (Dashboard → Account → Access Tokens → Revoke) e apague
+`SUPABASE_ACCESS_TOKEN` do `.env`. Gere um token novo só quando precisar aplicar uma migration. Guarde as chaves VAPID privadas
+e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere novos, refaça os passos 3.3–3.5 e peça ao prestador para reabrir o painel.
