@@ -3,21 +3,31 @@
 -- valores padrão de config. Estilo xUnit: cada função tests.test_* é executada por
 -- runtests('tests', '^test_') numa subtransação desfeita ao final (não deixa dados).
 
--- Primeira solicitação do dia recebe -01, a segunda -02.
-create or replace function tests.test_numeracao_sequencial_no_dia() returns setof text
+-- Primeiro número de um dia é -01, o segundo -02 (data fixa distante, sem uso real).
+create or replace function tests.test_numeracao_reinicia_no_dia() returns setof text
+language plpgsql set search_path = public, extensions, tests as $$
+begin
+  return next is(proximo_id('2099-01-01 10:00-03'), 'REM-20990101-01', 'primeiro número do dia termina em -01');
+  return next is(proximo_id('2099-01-01 18:00-03'), 'REM-20990101-02', 'segundo número do dia termina em -02');
+end $$;
+
+-- Inserts seguem o contador do dia de Brasília, sem depender de dados já existentes.
+create or replace function tests.test_numeracao_sequencial_no_insert() returns setof text
 language plpgsql set search_path = public, extensions, tests as $$
 declare
+  hoje text := to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD');
+  n0 int;
   id1 text;
   id2 text;
 begin
-  -- zera o contador do dia (desfeito no fim do teste) para não depender de dados existentes
-  delete from contador_diario where dia = (now() at time zone 'America/Sao_Paulo')::date;
+  select coalesce((select n from contador_diario
+                   where dia = (now() at time zone 'America/Sao_Paulo')::date), 0) into n0;
   insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste 1', 'Teste') returning id into id1;
   insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste 2', 'Teste') returning id into id2;
-  return next matches(id1, '^REM-\d{8}-01$', 'primeira solicitação do dia termina em -01');
-  return next matches(id2, '^REM-\d{8}-02$', 'segunda solicitação do dia termina em -02');
-  return next is(id1, 'REM-' || to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD') || '-01',
-    'número usa a data de Brasília');
+  return next is(id1, 'REM-' || hoje || '-' || lpad((n0 + 1)::text, greatest(2, length((n0 + 1)::text)), '0'),
+    'primeiro insert usa o próximo número do dia de Brasília');
+  return next is(id2, 'REM-' || hoje || '-' || lpad((n0 + 2)::text, greatest(2, length((n0 + 2)::text)), '0'),
+    'segundo insert usa o número seguinte');
 end $$;
 
 -- 23:30 de 31/12 em Brasília (já 01/01 em UTC) pertence a 31/12 e à competência 2026-12.
@@ -61,9 +71,15 @@ language plpgsql set search_path = public, extensions, tests as $$
 declare
   s solicitacoes;
 begin
-  insert into solicitacoes (id, nome, editado_por_nome, criado_em, criado_por_nome)
-  values ('FORJADO', 'Paciente teste', 'Maria', '2000-01-01', 'Outro')
+  insert into solicitacoes (id, nome, editado_por_nome, criado_em, criado_por_nome,
+                            finalizado_em, h_confirm, h_confirm2, competencia, campos_gestao)
+  values ('FORJADO', 'Paciente teste', 'Maria', '2000-01-01', 'Outro',
+          '2000-01-01', '2000-01-01', '2000-01-01', '2000-01', '{nome}')
   returning * into s;
+  return next is(s.finalizado_em, null, 'finalizado_em do cliente é descartado');
+  return next is(s.h_confirm, null, 'h_confirm do cliente é descartado');
+  return next is(s.h_confirm2, null, 'h_confirm2 do cliente é descartado');
+  return next is(s.competencia, competencia_de(now()), 'competencia do cliente é substituída pela calculada');
   return next matches(s.id, '^REM-\d{8}-\d{2,}$', 'id informado pelo cliente é ignorado');
   return next is(s.criado_em, now(), 'criado_em = now()');
   return next is(s.criado_por_nome, 'Maria', 'criado_por_nome = editado_por_nome');
