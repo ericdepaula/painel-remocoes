@@ -1,13 +1,22 @@
-// Carrega solicitações/config/destinos e mantém a lista em tempo real (com recarga ao reconectar).
+// Carrega a lista do painel, config e destinos e mantém a lista em tempo real (com recarga ao reconectar
+// e ao voltar para a aba).
+// A lista do painel NÃO é a tabela inteira (o PostgREST corta respostas em 1000 linhas e cada recarga
+// baixaria tudo pelo 4G do prestador): só solicitações "Em andamento" + as finalizadas nos últimos
+// DIAS_PAINEL dias (cobre a janela de 24 h, reaberturas pela gestão e o mês anterior até o fechamento).
+// Indicadores e Atrasos buscam a competência inteira à parte (useSolicitacoesDoMes).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
+import { buscarSolicitacoesDoPainel } from './api.js'
+
+export const DIAS_PAINEL = 35
+export const desdeDoPainel = (agora = Date.now()) => new Date(agora - DIAS_PAINEL * 864e5).toISOString()
 
 const achatar = (l) => {
   const { destinos, ...resto } = l
   return { ...resto, destino_nome: destinos?.nome ?? resto.destino_nome ?? null }
 }
 
-export function useSolicitacoes(competencia) {
+export function useSolicitacoes() {
   const [lista, setLista] = useState([])
   const [config, setConfig] = useState(null)
   const [destinos, setDestinos] = useState([])
@@ -20,27 +29,25 @@ export function useSolicitacoes(competencia) {
   const recarregar = useCallback(async () => {
     const meu = ++reqRef.current // descarta respostas de chamadas antigas
     try {
-      let q = supabase.from('solicitacoes').select('*, destinos(nome)').order('criado_em', { ascending: false })
-      if (competencia) q = q.eq('competencia', competencia)
       const [s, c, d] = await Promise.all([
-        q,
+        buscarSolicitacoesDoPainel(desdeDoPainel()),
         supabase.from('config').select('*').eq('id', 1).single(),
         supabase.from('destinos').select('*').order('nome'),
       ])
       if (meu !== reqRef.current) return
-      const e = s.error || c.error || d.error
+      const e = c.error || d.error
       if (e) { setErro(e.message); return }
       destinosRef.current = d.data || []
       setDestinos(d.data || [])
       setConfig(c.data)
-      setLista((s.data || []).map(achatar))
+      setLista((s || []).map(achatar))
       setErro(null)
     } catch (e) {
       if (meu === reqRef.current) setErro(e?.message || 'Falha ao carregar')
     } finally {
       if (meu === reqRef.current) setCarregando(false)
     }
-  }, [competencia])
+  }, [])
 
   useEffect(() => {
     recarregar()
@@ -49,7 +56,6 @@ export function useSolicitacoes(competencia) {
       if (p.eventType !== 'INSERT' && p.eventType !== 'UPDATE') return
       const nome = destinosRef.current.find((x) => x.id === p.new.destino_id)?.nome ?? null
       const linha = { ...p.new, destino_nome: nome }
-      if (competencia && linha.competencia && linha.competencia !== competencia) return
       setLista((ant) => {
         const i = ant.findIndex((x) => x.id === linha.id)
         if (i >= 0) { const c = ant.slice(); c[i] = { ...ant[i], ...linha }; return c }
@@ -66,7 +72,7 @@ export function useSolicitacoes(competencia) {
     const visivel = () => { if (document.visibilityState === 'visible') recarregar() }
     document.addEventListener('visibilitychange', visivel)
     return () => { document.removeEventListener('visibilitychange', visivel); supabase.removeChannel(canal) }
-  }, [recarregar, competencia])
+  }, [recarregar])
 
   return { lista, config, destinos, carregando, erro, recarregar }
 }

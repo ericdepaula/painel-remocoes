@@ -1,6 +1,8 @@
 // Tela Indicadores: KPIs, tempos médios, franquia em trajetos e barras por competência (porte do protótipo).
+// A competência escolhida é buscada inteira no banco (useSolicitacoesDoMes); a lista do painel só a atualiza ao vivo.
 import { useState } from 'react'
 import { calcularIndicadores } from '../lib/indicadores.js'
+import { useSolicitacoesDoMes } from '../data/useSolicitacoesDoMes.js'
 import { formatarMinutos, mesAtual } from '../lib/tempo.js'
 
 function Barras({ dados, vermelho, total }) {
@@ -12,9 +14,9 @@ function Barras({ dados, vermelho, total }) {
   ))
 }
 
-export default function Indicadores({ lista, config }) {
+export default function Indicadores({ lista, config, destinos }) {
   const [mes, setMes] = useState(() => mesAtual())
-  const sols = lista.filter((r) => r.competencia === mes)
+  const { sols, carregando, erro } = useSolicitacoesDoMes(mes, lista, destinos)
   const ind = calcularIndicadores(sols, config, Date.now())
   const n = ind.total
   const pc = (x) => (n ? `${Math.round((x / n) * 100)}%` : '—')
@@ -33,7 +35,10 @@ export default function Indicadores({ lista, config }) {
     <section>
       <div className="tools"><label style={{ flex: '0 1 220px' }}>Competência
         <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
-      </label></div>
+      </label>
+      {carregando && <span className="hint" role="status">Carregando a competência…</span>}
+      {erro && <span className="hint" role="alert" style={{ color: 'var(--red)' }}>{erro}</span>}
+      </div>
       <div className="kpis">
         {kpis.map(([v, t, a]) => <div key={t} className={`k${a && v ? ' alert' : ''}`}><b>{v}</b><span>{t}</span></div>)}
       </div>

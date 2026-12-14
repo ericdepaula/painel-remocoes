@@ -50,6 +50,13 @@ Authentication (a linha de `perfis` some junto).
 - **Franquia e limites** (400 remoções, 120 min de atraso, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
   `update public.config set franquia = 450 where id = 1;`
 
+## O que aparece no Acompanhamento
+
+A aba Acompanhamento mostra as solicitações **em andamento** e as **finalizadas nos últimos 35 dias** (o suficiente para a
+janela de 24 h, reaberturas e o fechamento do mês anterior). As mais antigas continuam no banco: aparecem em Indicadores e
+Atrasos (que sempre leem a competência inteira) e na exportação CSV. Para mudar o prazo, altere `DIAS_PAINEL` em
+`src/data/useSolicitacoes.js` e publique de novo.
+
 ## Janela de 24 h e reabertura
 
 Depois que o desfecho sai de "Em andamento", há **24 h** para corrigir. Passado esse prazo o banco recusa ("Solicitação encerrada há mais de 24 h").

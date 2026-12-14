@@ -1,8 +1,10 @@
 // Tela Atrasos (só gestão): trajetos acima do limite, "em aberto" destacado e exportação CSV.
+// A competência escolhida é buscada inteira no banco (useSolicitacoesDoMes); a lista do painel só a atualiza ao vivo.
 import { useState } from 'react'
 import { atrasos, trajetos } from '../lib/trajetos.js'
 import { baixarCSV, paraCSV } from '../lib/csv.js'
 import { formatarCompleto, formatarMinutos, mesAtual } from '../lib/tempo.js'
+import { useSolicitacoesDoMes } from '../data/useSolicitacoesDoMes.js'
 
 const COLUNAS = ['id', 'nome', 'trajeto', 'chamado', 'chegada', 'tempo', 'aberto']
 const CABECALHOS = { id: 'Nº', nome: 'Paciente', trajeto: 'Trajeto', chamado: 'Chamado', chegada: 'Chegada', tempo: 'Tempo', aberto: 'Em aberto' }
@@ -16,9 +18,9 @@ export function linhasAtrasosCSV(linhas) {
 }
 export const csvAtrasos = (linhas) => paraCSV(linhasAtrasosCSV(linhas), COLUNAS, CABECALHOS)
 
-export default function Atrasos({ lista, config }) {
+export default function Atrasos({ lista, config, destinos }) {
   const [mes, setMes] = useState(() => mesAtual())
-  const sols = lista.filter((r) => r.competencia === mes)
+  const { sols, carregando, erro } = useSolicitacoesDoMes(mes, lista, destinos)
   const porId = new Map(sols.map((s) => [s.id, s]))
   const linhas = atrasos(sols, Date.now(), config.limite_atraso_min).map((a) => {
     const s = porId.get(a.id)
@@ -33,6 +35,8 @@ export default function Atrasos({ lista, config }) {
       <div className="tools">
         <label style={{ flex: '0 1 220px' }}>Competência<input type="month" value={mes} onChange={(e) => setMes(e.target.value)} /></label>
         <button onClick={exportar} disabled={!linhas.length}>Exportar CSV</button>
+        {carregando && <span className="hint" role="status">Carregando a competência…</span>}
+        {erro && <span className="hint" role="alert" style={{ color: 'var(--red)' }}>{erro}</span>}
       </div>
       {linhas.length ? (
         <table className="stack">

@@ -2,7 +2,7 @@
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ selects: [], statusCb: null, handler: null, override: null }))
+const h = vi.hoisted(() => ({ selects: [], statusCb: null, handler: null, override: null, paginas: null, ors: [], ranges: [] }))
 vi.mock('../src/data/supabase.js', () => {
   const dados = {
     solicitacoes: [{ id: 'REM-1', nome: 'A', destino_id: 1, destinos: { nome: 'Hosp X' } }],
@@ -14,7 +14,9 @@ vi.mock('../src/data/supabase.js', () => {
     const q = {
       select: () => { if (t === 'solicitacoes') h.selects.push(1); return q },
       order: () => q, eq: () => q, single: () => q, maybeSingle: () => q,
-      then: (res, rej) => (atraso ? atraso() : Promise.resolve()).then(() => res({ data: t === 'config' ? dados.config : t === 'solicitacoes' && atraso?.velho ? [{ id: 'VELHO' }] : dados[t], error: null }), rej),
+      or: (f) => { h.ors.push(f); return q },
+      range: (de, ate) => { h.ranges.push([de, ate]); return q },
+      then: (res, rej) => (atraso ? atraso() : Promise.resolve()).then(() => res({ data: t === 'config' ? dados.config : t === 'solicitacoes' && h.paginas ? h.paginas.shift() : t === 'solicitacoes' && atraso?.velho ? [{ id: 'VELHO' }] : dados[t], error: null }), rej),
     }
     return q
   }
@@ -23,7 +25,7 @@ vi.mock('../src/data/supabase.js', () => {
 })
 import { useSolicitacoes } from '../src/data/useSolicitacoes.js'
 
-beforeEach(() => { h.selects.length = 0; h.override = null })
+beforeEach(() => { h.selects.length = 0; h.override = null; h.paginas = null; h.ors.length = 0; h.ranges.length = 0 })
 
 test('carga inicial achata destino_nome', async () => {
   const { result } = renderHook(() => useSolicitacoes())
@@ -72,4 +74,17 @@ test('select rejeitado define erro e encerra carregando', async () => {
   const { result } = renderHook(() => useSolicitacoes())
   await waitFor(() => expect(result.current.carregando).toBe(false))
   expect(result.current.erro).toBe('rede caiu')
+})
+
+// I1: o painel carrega só em andamento + finalizadas nos últimos 35 dias, paginando (PostgREST corta em 1000).
+test('painel: filtra em andamento ou finalizadas recentes e pagina além de 1000 linhas', async () => {
+  const pagina = (n, p) => Array.from({ length: n }, (_, i) => ({ id: `${p}-${i}`, destino_id: 1, destinos: { nome: 'Hosp X' } }))
+  h.paginas = [pagina(1000, 'A'), pagina(200, 'B')]
+  const { result } = renderHook(() => useSolicitacoes())
+  await waitFor(() => expect(result.current.carregando).toBe(false))
+  expect(result.current.lista).toHaveLength(1200)
+  expect(h.ranges).toEqual([[0, 999], [1000, 1999]])
+  expect(h.ors[0]).toMatch(/^desf\.eq\."Em andamento",finalizado_em\.gte\."\d{4}-\d{2}-\d{2}T[\d:.]+Z"$/)
+  const desde = Date.parse(h.ors[0].match(/gte\."([^"]+)"/)[1])
+  expect(Math.round((Date.now() - desde) / 864e5)).toBe(35)
 })

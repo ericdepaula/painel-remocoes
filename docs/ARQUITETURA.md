@@ -68,9 +68,11 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | RPCs (`confirmar_recebimento`, `reabrir_solicitacao`, `fechar_competencia`, `reabrir_competencia`) | `0004`; chamadas em `src/data/api.js` |
 | Alertas e criticidade (aguardando / atrasado / crítico: IOT ou vaga zero) | `src/lib/alertas.js` (`estadoAlerta`); recalculado a cada 30 s em `src/ui/Painel.jsx`; som em `useAlertaSonoro.js` |
 | Franquia (trajetos com chegada) e atrasos | `src/lib/trajetos.js` (`contaFranquia`, `atrasos`) |
-| Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`) |
+| Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`); dados do mês por `src/data/useSolicitacoesDoMes.js` (abaixo) |
 | Exportação CSV | `src/lib/exportacao.js`, `csv.js` (tela `Administracao.jsx`) |
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
+| Lista do painel (Acompanhamento e alertas) = só "Em andamento" + finalizadas nos últimos **35 dias** (`DIAS_PAINEL`), paginada de 1000 em 1000. O PostgREST corta respostas em 1000 linhas: carregar a tabela inteira truncaria os números em silêncio e pesaria no 4G do prestador | `src/data/useSolicitacoes.js` (`DIAS_PAINEL`), `api.buscarSolicitacoesDoPainel` |
+| Indicadores e Atrasos buscam a **competência inteira** no banco (paginado, `api.buscarSolicitacoesDoMes`) e sobrepõem as linhas do mesmo mês da lista do painel (tempo real; a mais nova prevalece) | `src/data/useSolicitacoesDoMes.js` (`mesclarDoMes`) |
 | Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`; função `notificar_prestador` atualizada na `0006`), `supabase/functions/notificar-prestador`, `src/data/push.js`, `public/sw.js` |
 | Proteção de rotas por perfil | `src/App.jsx` (`RotaProtegida`) — conveniência; a segurança real é a RLS |
 | Leitura do perfil: uma vez por usuário (não a cada renovação do token); falha de rede mantém o perfil e tenta de novo (1 s, 2 s… até 30 s) com aviso na tela; só "consulta ok e sem linha em `perfis`" mostra "Conta sem perfil" + Sair | `src/data/auth.jsx` (`AuthProvider`), `src/App.jsx` (`Carregando`, `SemPerfil`) |

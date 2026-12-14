@@ -54,6 +54,14 @@ async function todasAsPaginas(montar) {
     if (pagina.length < PAGINA) return tudo
   }
 }
+// Lista do painel (useSolicitacoes): em andamento OU finalizadas desde `desdeIso`, com o nome do destino.
+// Valores entre aspas no filtro `or` (o horário ISO tem '.' e ':', reservados no PostgREST).
+export async function buscarSolicitacoesDoPainel(desdeIso) {
+  return todasAsPaginas((de, ate) =>
+    supabase.from('solicitacoes').select('*, destinos(nome)')
+      .or(`desf.eq."Em andamento",finalizado_em.gte."${desdeIso}"`)
+      .order('criado_em', { ascending: false }).order('id').range(de, ate))
+}
 export async function buscarSolicitacoesDoMes(mes) {
   return todasAsPaginas((de, ate) =>
     supabase.from('solicitacoes').select('*').eq('competencia', mes).order('id').range(de, ate))

@@ -1,6 +1,10 @@
 // Testes das telas Indicadores e Atrasos (franquia em trajetos, atraso de 2h10, CSV).
+// As telas buscam a competência inteira no banco (paginado) e sobrepõem a lista do painel (tempo real).
 import { render, screen, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
+
+vi.mock('../src/data/api.js', () => ({ buscarSolicitacoesDoMes: vi.fn() }))
+import { buscarSolicitacoesDoMes } from '../src/data/api.js'
 import Indicadores from '../src/ui/Indicadores.jsx'
 import Atrasos from '../src/ui/Atrasos.jsx'
 
@@ -8,7 +12,10 @@ const AGORA = new Date('2026-12-14T15:00:00Z')
 const config = { franquia: 2, limite_atraso_min: 120, limite_confirmacao_min: 5 }
 const base = { desf: 'Concluída – paciente entregue no destino', nome: 'Maria', competencia: '2026-12' }
 
-beforeEach(() => vi.useFakeTimers().setSystemTime(AGORA))
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(AGORA)
+  buscarSolicitacoesDoMes.mockReset().mockResolvedValue([])
+})
 afterEach(() => vi.useRealTimers())
 
 test('franquia em trajetos: 3 de 2, 1 excedentes', () => {
@@ -44,4 +51,31 @@ test('CSV de atrasos: valores pré-formatados', async () => {
   const linhasCsv = csvAtrasos(l).split('\r\n')
   expect(linhasCsv[0]).toBe('\uFEFFNº;Paciente;Trajeto;Chamado;Chegada;Tempo;Em aberto')
   expect(linhasCsv[1]).toBe('REM-1;Maria;ida;14/12/2026 10:00;14/12/2026 12:10;2h10;Não')
+})
+
+// I1: o painel só carrega abertas + recentes; Indicadores/Atrasos precisam do mês inteiro, mesmo > 1000 linhas.
+test('indicadores contam todas as linhas do mês vindas do banco (mais de 1000)', async () => {
+  const muitas = Array.from({ length: 1500 }, (_, i) => ({ ...base, id: `REM-${i}`, tipo: 'Transferência' }))
+  buscarSolicitacoesDoMes.mockResolvedValue(muitas)
+  render(<Indicadores lista={[]} config={config} destinos={[]} />)
+  await screen.findAllByText('1500')
+  expect(screen.getByText('solicitações no mês').previousSibling).toHaveTextContent('1500')
+  expect(buscarSolicitacoesDoMes).toHaveBeenCalledWith('2026-12')
+})
+
+test('trocar a competência busca o mês escolhido; a lista em tempo real prevalece sobre a busca', async () => {
+  buscarSolicitacoesDoMes.mockImplementation(async (mes) => mes === '2026-11'
+    ? [{ ...base, id: 'N1', competencia: '2026-11', desf: 'Em andamento', destino_id: 7 }]
+    : [])
+  const lista = [{ ...base, id: 'N1', competencia: '2026-11', desf: 'Negado – retorno à origem', destino_id: 7 }]
+  render(<Indicadores lista={lista} config={config} destinos={[{ id: 7, nome: 'Hosp Sete' }]} />)
+  fireEvent.change(screen.getByLabelText('Competência'), { target: { value: '2026-11' } })
+  expect(await screen.findByText('Hosp Sete')).toBeInTheDocument() // negado por destino, nome pelo cadastro
+  expect(buscarSolicitacoesDoMes).toHaveBeenLastCalledWith('2026-11')
+})
+
+test('atrasos usam as linhas do mês vindas do banco', async () => {
+  buscarSolicitacoesDoMes.mockResolvedValue([{ ...base, id: 'REM-ANTIGA', tipo: 'Transferência', h_cham: '2026-12-01T10:00:00Z', h_upa: '2026-12-01T12:10:00Z' }])
+  render(<Atrasos lista={[]} config={config} destinos={[]} />)
+  expect(await screen.findByText('REM-ANTIGA')).toBeInTheDocument()
 })
