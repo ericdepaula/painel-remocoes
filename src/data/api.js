@@ -44,13 +44,23 @@ export async function adicionarDestino(nome) {
 export async function alternarDestino(id, ativo) {
   return ok(await supabase.from('destinos').update({ ativo }).eq('id', id).select().single())
 }
-export async function buscarSolicitacoesDoMes(mes) {
-  return ok(await supabase.from('solicitacoes').select('*').eq('competencia', mes).order('criado_em'))
+// Lê todas as páginas (PostgREST limita a resposta a 1000 linhas); `montar` recebe (de, ate) e devolve a consulta.
+const PAGINA = 1000
+async function todasAsPaginas(montar) {
+  const tudo = []
+  for (let de = 0; ; de += PAGINA) {
+    const pagina = ok(await montar(de, de + PAGINA - 1))
+    tudo.push(...pagina)
+    if (pagina.length < PAGINA) return tudo
+  }
 }
-// Histórico de um mês = linhas do historico cujas solicitações têm essa competência.
+export async function buscarSolicitacoesDoMes(mes) {
+  return todasAsPaginas((de, ate) =>
+    supabase.from('solicitacoes').select('*').eq('competencia', mes).order('id').range(de, ate))
+}
+// Histórico de um mês = linhas do historico cujas solicitações têm essa competência (embed interno, sem lista de ids na URL).
 export async function listarHistoricoDoMes(mes) {
-  const sols = ok(await supabase.from('solicitacoes').select('id').eq('competencia', mes))
-  const ids = sols.map((s) => s.id)
-  if (!ids.length) return []
-  return ok(await supabase.from('historico').select('*').in('solicitacao_id', ids).order('em'))
+  const linhas = await todasAsPaginas((de, ate) =>
+    supabase.from('historico').select('*, solicitacoes!inner(competencia)').eq('solicitacoes.competencia', mes).order('id').range(de, ate))
+  return linhas.map(({ solicitacoes, ...h }) => h)
 }
