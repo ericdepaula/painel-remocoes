@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle de remoções – UPA Zona Noroeste</title>
+<meta name="claude:search" content="Protótipo de formulário e painel para solicitar e acompanhar remoções de pacientes por ambulância em uma unidade de pronto atendimento, inclusive transferências, avaliações, exames e altas para casa. Registra número da solicitação, SISREG, dados clínicos, recurso, destino, horários de cada etapa, uso de drogas vasoativas e cancelamento com motivo, separa os campos preenchidos pela unidade e pelo prestador de remoção, e mostra indicadores como casos negados com retorno à origem, cancelamentos por motivo e tempos médios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#121517);--panel:light-dark(#d5dbe0,#1d2226);--card:light-dark(#ffffff,#22282d);--ink:light-dark(#111417,#eef1f3);--mut:light-dark(#4d5761,#a7b0b8);--line:light-dark(#b9c2ca,#38414a);--red:#e8251a;--ok:light-dark(#1f7a3a,#5cc27a);--warn:light-dark(#a35a00,#f0a540)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--ink);color:var(--bg)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:24px 0}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:6px 0 0;color:light-dark(#c9d0d6,#4d5761);font-size:15px}
+nav{display:flex;gap:4px;width:100%;margin-top:8px}
+.perfil{color:inherit;font-size:13px;max-width:240px}.perfil select{background:var(--bg);color:var(--ink);margin-top:4px}
+nav button{border:0;border-radius:8px 8px 0 0;background:transparent;color:inherit;opacity:.75}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+</style>
+<header><div class="wrap">
+ <div><h1>Controle de remoções</h1><p>UPA Zona Noroeste · protótipo para solicitação e acompanhamento</p></div>
+ <label class="perfil">Perfil de acesso<select id="role"><option value="upa">Profissional da UPA</option><option value="pre">Prestador de remoção</option></select></label>
+ <nav role="tablist">
+  <button role="tab" data-v="nova" aria-selected="true">Nova solicitação</button>
+  <button role="tab" data-v="painel" aria-selected="false">Acompanhamento</button>
+  <button role="tab" data-v="ind" aria-selected="false">Indicadores</button>
+ </nav>
+</div></header>
+
+<style>
+main{padding-block:24px 48px}
+.view[hidden]{display:none}
+form{display:grid;gap:16px}
+fieldset{border:0;background:var(--card);border-radius:12px;padding:16px 18px 20px;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+legend{grid-column:1/-1;padding:0;align-items:center;font:700 18px/1.2 "Inter Tight",sans-serif;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+legend small{font:400 14px Inter,sans-serif;color:var(--mut)}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+input,select,textarea{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:70px}
+.wide{grid-column:1/-1}
+.seg{display:flex;gap:6px}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:8px;min-height:44px;color:var(--ink);background:var(--bg);cursor:pointer}
+.seg input{width:auto;min-height:0}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.id{font:700 22px "Inter Tight",sans-serif;color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.hint{font-size:14px;color:var(--mut)}
+.aval[hidden],.canc[hidden],.dvaq[hidden]{display:none}
+.lock{opacity:.55}.lock input,.lock select,.lock textarea{cursor:not-allowed;background:var(--panel)}
+.tag{display:inline-block;align-self:center;font:600 12px Inter,sans-serif;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--ink)}
+.tag.pre{background:var(--red);color:#fff}
+#aviso{background:var(--card);border-left:4px solid var(--red);border-radius:8px;padding:14px 16px}
+#aviso[hidden]{display:none}
+.msg{min-height:22px;font-size:14px;color:var(--ok);font-weight:600}
+</style>
+<main class="wrap">
+<section class="view" id="v-nova">
+<div id="aviso" hidden>No perfil do prestador não é possível abrir solicitações. Selecione uma remoção na aba Acompanhamento para registrar os horários de responsabilidade da prestadora e, quando for o caso, o desfecho ou o cancelamento.</div>
+<form id="f" novalidate>
+ <div class="bar"><div><div class="hint">Nº da solicitação</div><div class="id" id="fid"></div></div>
+ <div class="hint" id="modo">Nova remoção</div></div>
+
+ <fieldset data-r="upa"><legend>Paciente e regulação <span class="tag">Preenchimento: UPA</span></legend>
+  <label>Nº SISREG<input name="sisreg" inputmode="numeric"></label>
+  <label class="wide">Nome do paciente<input name="nome" required></label>
+  <label>Idade<input name="idade" inputmode="numeric"></label>
+  <label class="wide">Hipótese diagnóstica (HD)<input name="hd"></label>
+  <label>Recurso<select name="recurso"><option>USB – suporte básico</option><option>USA – UTI móvel</option></select></label>
+  <label>Tipo de remoção<select name="tipo" id="tipo"><option>Transferência</option><option>Avaliação (ida e volta)</option><option>Exame (ida e volta)</option><option>Alta para casa</option></select></label>
+  <label class="wide"><span id="dlab">Destino</span><input name="destino"></label>
+  <label class="wide">Responsável pela solicitação na unidade<input name="solic" placeholder="Nome e função"></label>
+ </fieldset>
+
+ <fieldset data-r="upa"><legend>Condições para o transporte <span class="tag">Preenchimento: UPA</span></legend>
+  <div><div class="hint">Paciente em IOT?</div><div class="seg"><label><input type="radio" name="iot" value="Sim">Sim</label><label><input type="radio" name="iot" value="Não">Não</label></div></div>
+  <div><div class="hint">Em uso de drogas vasoativas?</div><div class="seg"><label><input type="radio" name="dva" value="Sim">Sim</label><label><input type="radio" name="dva" value="Não">Não</label></div></div>
+  <label class="dvaq" id="dvaq">Quais drogas vasoativas<input name="dvaQual" placeholder="Ex.: noradrenalina"></label>
+  <div><div class="hint">Tem acompanhante?</div><div class="seg"><label><input type="radio" name="acomp" value="Sim">Sim</label><label><input type="radio" name="acomp" value="Não">Não</label></div></div>
+  <div><div class="hint">Cópia do prontuário separada?</div><div class="seg"><label><input type="radio" name="pront" value="Sim">Sim</label><label><input type="radio" name="pront" value="Não">Não</label></div></div>
+ </fieldset>
+
+ <fieldset data-r="upa"><legend>Vaga e chamado <span class="tag">Preenchimento: UPA</span></legend>
+  <label>Liberação da vaga<input type="datetime-local" name="hVaga"></label>
+  <label>Data e hora da solicitação do chamado<input type="datetime-local" name="hCham"></label>
+ </fieldset>
+
+ <fieldset data-r="pre"><legend>Execução da remoção <span class="tag pre">Preenchimento: prestador</span></legend>
+  <label>Número da viatura<input name="viat" placeholder="Ex.: prefixo ou placa"></label>
+  <label>Chegada da ambulância na unidade<input type="datetime-local" name="hUpa"></label>
+  <label>Saída da unidade com o paciente<input type="datetime-local" name="hSai"></label>
+  <label>Chegada ao destino<input type="datetime-local" name="hDest"></label>
+  <label>Equipe liberada no destino<input type="datetime-local" name="hLib"></label>
+ </fieldset>
+
+ <fieldset class="aval" id="aval"><legend>Retorno de avaliação / exame <small>paciente aguardando no destino após a liberação da equipe</small></legend>
+  <label data-r="upa">Destino ligou para buscar o paciente <span class="tag">UPA</span><input type="datetime-local" name="hLig"></label>
+  <label data-r="upa">Nova solicitação do chamado (retorno) <span class="tag">UPA</span><input type="datetime-local" name="hCham2"></label>
+  <label data-r="pre">Número da viatura (retorno) <span class="tag pre">prestador</span><input name="viat2"></label>
+  <label data-r="pre">Chegada da ambulância ao destino (retorno) <span class="tag pre">prestador</span><input type="datetime-local" name="hBusca"></label>
+  <label data-r="pre">Paciente de volta à unidade <span class="tag pre">prestador</span><input type="datetime-local" name="hRet"></label>
+ </fieldset>
+
+ <fieldset data-r="ambos"><legend>Desfecho <span class="tag">Preenchimento: UPA e prestador</span></legend>
+  <label>Situação<select name="desf" id="desf">
+   <option>Em andamento</option>
+   <option>Concluída – paciente entregue no destino</option>
+   <option>Negado – retorno à origem</option>
+   <option>Cancelada</option></select></label>
+  <div><div class="hint">Atendimento cancelado?</div><div class="seg"><label><input type="radio" name="cancel" value="Sim">Sim</label><label><input type="radio" name="cancel" value="Não">Não</label></div></div>
+  <div class="canc" id="canc4"><div class="hint">Cancelado por</div><div class="seg"><label><input type="radio" name="cancPor" value="UPA">UPA</label><label><input type="radio" name="cancPor" value="Prestador">Prestador</label></div></div>
+  <label class="canc" id="canc1">Horário do cancelamento<input type="datetime-local" name="hCanc"></label>
+  <label class="canc" id="canc2">Motivo do cancelamento<select name="motCanc"><option value="">Selecione</option><option>Vaga suspensa ou cancelada pelo destino</option><option>Paciente evoluiu a óbito</option><option>Piora clínica – sem condições de transporte</option><option>Melhora clínica – remoção não necessária</option><option>Recusa do paciente ou familiar</option><option>Paciente removido por outro meio</option><option>Atraso da prestadora</option><option>Indisponibilidade de viatura ou equipe da prestadora</option><option>Destino recusou o recebimento na chegada</option><option>Solicitação em duplicidade ou erro</option><option>Outro</option></select></label>
+  <label class="canc" id="canc3">Detalhe do motivo<input name="motDet"></label>
+  <label class="wide">Observações sobre o desfecho<textarea name="obs" placeholder="Ex.: equipe cirúrgica avaliou e negou a internação; motivo informado pelo destino"></textarea></label>
+ </fieldset>
+
+ <fieldset data-r="pre"><legend>Observações do prestador <span class="tag pre">Preenchimento: prestador</span></legend>
+  <label class="wide">Ocorrências no transporte<textarea name="obsPre" placeholder="Ex.: espera na regulação do destino, intercorrência clínica, troca de viatura"></textarea></label>
+ </fieldset>
+
+ <div class="bar"><div class="msg" id="msg" role="status"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="limpar">Limpar</button><button class="pri" type="submit">Salvar solicitação</button></div></div>
+</form>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tools input,.tools select{width:auto;flex:1 1 200px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;background:var(--panel)}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--bg)}
+.st{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.st.and{color:var(--warn)}.st.ok{color:var(--ok)}.st.neg{color:var(--red)}.st.can{color:var(--mut)}
+.pend{color:var(--red);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-painel" hidden>
+ <div class="tools"><input id="busca" placeholder="Buscar por nome, SISREG, destino, viatura ou nº"><select id="filt"><option value="">Todas as situações</option><option>Em andamento</option><option>Concluída – paciente entregue no destino</option><option>Negado – retorno à origem</option><option>Cancelada</option></select></div>
+ <p class="hint" id="exlab"></p>
+ <table class="stack"><thead><tr><th>Nº</th><th>Paciente</th><th>Recurso / tipo</th><th>Destino</th><th>Chamado</th><th>Viatura / chegada na UPA</th><th>Situação</th></tr></thead><tbody id="tb"></tbody></table>
+ <p class="hint">Clique em uma linha para atualizar a solicitação. Cada perfil edita apenas os campos sob sua responsabilidade.</p>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:20px}
+.k{background:var(--card);border-radius:12px;padding:14px 16px}
+.k b{display:block;font:700 34px/1.1 "Inter Tight",sans-serif}
+.k span{font-size:14px;color:var(--mut)}
+.k.alert b{color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.box{background:var(--card);border-radius:12px;padding:16px 18px}
+.box h3{font-size:18px;margin-bottom:12px}
+.brow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.brow i{display:block;height:14px;border-radius:4px;background:var(--ink)}
+.brow i.r{background:var(--red)}
+.franq{height:22px;border-radius:6px;background:var(--panel);overflow:hidden;margin:8px 0}
+.franq i{display:block;height:100%;background:var(--ink)}
+</style>
+<section class="view" id="v-ind" hidden>
+ <div class="tools"><label style="flex:0 1 220px">Competência<input type="month" id="mes"></label></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid2">
+  <div class="box"><h3>Tempos médios</h3><div id="tempos"></div></div>
+  <div class="box"><h3>Franquia contratual de remoções</h3><div id="fr"></div></div>
+  <div class="box"><h3>Negados com retorno à origem, por destino</h3><div id="neg"></div></div>
+  <div class="box"><h3>Desfecho das solicitações</h3><div id="desfs"></div></div>
+  <div class="box"><h3>Cancelamentos por motivo</h3><div id="canm"></div></div>
+  <div class="box"><h3>Cancelamentos por responsável</h3><div id="canp"></div></div>
+  <div class="box"><h3>Solicitações por tipo</h3><div id="tipos"></div></div>
+ </div>
+</section>
+</main>
+
+<script>
+{
+const K='remocoes-upazno-v1', FR=400;
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const norm=d=>d==='Concluída – paciente aceito no destino'?'Concluída – paciente entregue no destino':d;
+
+const today=()=>{const d=new Date();return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`};
+const dt=(dd,h,m)=>{const d=new Date();d.setDate(d.getDate()-dd);d.setHours(h,m,0,0);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const exemplos=()=>[
+ {id:'REM-EX-01',ex:1,sisreg:'0000001',nome:'Paciente Exemplo A',idade:'67',hd:'IAM com supra',recurso:'USA – UTI móvel',tipo:'Transferência',destino:'Hospital de referência (exemplo)',solic:'Enfermeira do NIR',iot:'Não',acomp:'Sim',pront:'Sim',hVaga:dt(2,9,10),hCham:dt(2,9,18),viat:'USA-02',hUpa:dt(2,9,52),hDest:dt(2,10,25),desf:'Concluída – paciente entregue no destino',obs:''},
+ {id:'REM-EX-02',ex:1,sisreg:'0000002',nome:'Paciente Exemplo B',idade:'34',hd:'Abdome agudo – avaliação cirúrgica',recurso:'USB – suporte básico',tipo:'Avaliação (ida e volta)',destino:'Hospital de referência (exemplo)',solic:'Médico plantonista',iot:'Não',acomp:'Sim',pront:'Sim',hVaga:dt(1,14,0),hCham:dt(1,14,5),hUpa:dt(1,14,40),hDest:dt(1,15,5),hLib:dt(1,15,15),hLig:dt(1,20,30),hRet:dt(1,21,20),desf:'Negado – retorno à origem',obs:'Avaliação da cirurgia geral sem indicação de internação.'},
+ {id:'REM-EX-03',ex:1,sisreg:'0000003',nome:'Paciente Exemplo C',idade:'5',hd:'Pneumonia',recurso:'USB – suporte básico',tipo:'Transferência',destino:'Hospital infantil (exemplo)',solic:'Enfermeiro da pediatria',iot:'Não',acomp:'Sim',pront:'Não',hVaga:dt(0,8,0),hCham:dt(0,8,10),desf:'Cancelada',cancel:'Sim',cancPor:'UPA',hCanc:dt(0,8,35),motCanc:'Vaga suspensa ou cancelada pelo destino',motDet:''},
+ {id:'REM-EX-04',ex:1,sisreg:'0000004',nome:'Paciente Exemplo D',idade:'58',hd:'AVC isquêmico',recurso:'USA – UTI móvel',tipo:'Transferência',destino:'Hospital de referência (exemplo)',solic:'Médica plantonista',iot:'Sim',dva:'Sim',dvaQual:'Noradrenalina',acomp:'Não',pront:'Sim',hVaga:dt(0,10,20),hCham:dt(0,10,26),desf:'Em andamento',obs:''},
+ {id:'REM-EX-05',ex:1,sisreg:'',nome:'Paciente Exemplo E',idade:'81',hd:'Alta hospitalar – acamado',recurso:'USB – suporte básico',tipo:'Alta para casa',destino:'Endereço do paciente (exemplo)',solic:'Assistente social',iot:'Não',acomp:'Sim',pront:'Não',hCham:dt(1,10,0),hUpa:dt(1,10,45),hDest:dt(1,11,10),desf:'Concluída – paciente entregue no destino',cancel:'Não',obs:''}];
+let L;try{L=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!Array.isArray(L))L=exemplos();L.forEach(r=>{r.desf=norm(r.desf||'Em andamento');if(r.desf==='Cancelada'&&!r.cancel)r.cancel='Sim';if(r.ex&&!L.some(x=>x.id==='REM-EX-05')&&r.id==='REM-EX-04')L.push(exemplos()[4])});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}};
+let edit=null;let role='upa';try{role=localStorage.getItem(K+'-perfil')||'upa'}catch(e){}
+function applyRole(){$('#role').value=role;document.querySelectorAll('[data-r]').forEach(el=>{const off=el.dataset.r!==role&&el.dataset.r!=='ambos';el.classList.toggle('lock',off);el.querySelectorAll('input,select,textarea').forEach(i=>i.disabled=off)});
+ const blk=role==='pre'&&!edit;$('#aviso').hidden=!blk;f.hidden=blk}
+const nextId=()=>{const p='REM-'+today()+'-';const n=L.filter(r=>r.id.startsWith(p)).length+1;return p+pad(n)};
+const f=$('#f');
+function syncForm(){const t=f.tipo.value;$('#aval').hidden=!/^(Avalia|Exame)/.test(t);$('#dlab').textContent=t==='Alta para casa'?'Destino (endereço do paciente)':'Destino';const c=f.cancel.value==='Sim';if(c)f.desf.value='Cancelada';else if(f.desf.value==='Cancelada'&&f.cancel.value==='Não')f.desf.value='Em andamento';for(const i of [1,2,3,4])$('#canc'+i).hidden=!c;$('#dvaq').hidden=f.dva.value!=='Sim'}
+function fill(r){f.reset();edit=r?r.id:null;$('#fid').textContent=r?r.id:nextId();$('#modo').textContent=r?'Atualizando solicitação':'Nova remoção';
+ if(r)for(const[k,v]of Object.entries(r)){const el=f.elements[k];if(!el)continue;if(el instanceof RadioNodeList){for(const o of el)o.checked=o.value===v}else el.value=v}
+ syncForm();applyRole()}
+f.tipo.addEventListener('change',syncForm);f.addEventListener('change',e=>{if(e.target.name==='cancel'||e.target.name==='dva')syncForm()});f.desf.addEventListener('change',()=>{if(f.desf.value==='Cancelada'){for(const o of f.cancel)o.checked=o.value==='Sim'}syncForm()});
+$('#limpar').addEventListener('click',()=>{fill(null);$('#msg').textContent=''});
+f.addEventListener('submit',e=>{e.preventDefault();
+ if(role==='upa'&&!f.nome.value.trim()){f.nome.focus();$('#msg').style.color='var(--red)';$('#msg').textContent='Informe o nome do paciente.';return}
+ const r={id:$('#fid').textContent};for(const el of f.elements){if(!el.name||el.disabled)continue;if(el.type==='radio'){if(el.checked)r[el.name]=el.value}else r[el.name]=el.value}
+ if(!r.criado)r.criado=new Date().toISOString();if(r.cancel==='Sim'&&(!r.motCanc||!r.cancPor)){$('#msg').style.color='var(--red)';$('#msg').textContent='Informe quem cancelou e o motivo do cancelamento.';return}
+ const i=L.findIndex(x=>x.id===r.id);if(i>=0)L[i]={...L[i],...r};else L.push(r);
+ save();$('#msg').style.color='';$('#msg').textContent=`${r.id} salva.`;fill(L.find(x=>x.id===r.id));render()});
+const hm=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+' '+s.slice(11,16):'';
+const cls=d=>d.startsWith('Concl')?'ok':d.startsWith('Neg')?'neg':d.startsWith('Canc')?'can':'and';
+const curto=d=>d.startsWith('Concl')?'Concluída':d.startsWith('Neg')?'Negado – retorno':d;
+function renderTb(){const q=$('#busca').value.toLowerCase(),fl=$('#filt').value;
+ const rows=L.filter(r=>(!fl||r.desf===fl)&&(!q||[r.id,r.nome,r.sisreg,r.destino,r.viat,r.viat2].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.hCham||'').localeCompare(a.hCham||''));
+ $('#tb').innerHTML=rows.map(r=>`<tr class="row" data-id="${esc(r.id)}"><td><b>${esc(r.id)}</b><br><span class="hint">SISREG ${esc(r.sisreg)}</span></td><td>${esc(r.nome)}, ${esc(r.idade)}<br><span class="hint">${esc(r.hd)}</span></td><td>${esc(r.recurso.split(' –')[0])} · ${esc(r.tipo)}${r.iot==='Sim'?'<br><span class="pend">IOT</span>':''}${r.dva==='Sim'?'<br><span class="pend">Droga vasoativa'+(r.dvaQual?': '+esc(r.dvaQual):'')+'</span>':''}</td><td>${esc(r.destino)}</td><td>${esc(hm(r.hCham))}</td><td>${r.viat?'<b>'+esc(r.viat)+'</b><br>':''}${r.hUpa?esc(hm(r.hUpa)):(r.desf==='Em andamento'?'<span class="pend">aguardando prestador</span>':'')}</td><td><span class="st ${cls(r.desf)}">${esc(curto(r.desf))}</span>${r.desf==='Cancelada'&&r.cancPor?'<br><span class="hint">por '+esc(r.cancPor)+'</span>':''}${r.pront==='Não'&&r.desf==='Em andamento'?'<br><span class="pend">prontuário não separado</span>':''}</td></tr>`).join('')||'<tr><td colspan="7">Nenhuma solicitação.</td></tr>';
+ $('#exlab').textContent=L.some(r=>r.ex)?'Os registros REM-EX são exemplos fictícios para demonstração.':''}
+$('#tb').addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(!tr)return;fill(L.find(r=>r.id===tr.dataset.id));show('nova')});
+$('#busca').addEventListener('input',renderTb);$('#filt').addEventListener('change',renderTb);
+const mins=(a,b)=>a&&b?(new Date(b)-new Date(a))/6e4:null;
+const fmt=m=>m==null?'—':m>=60?`${Math.floor(m/60)}h${pad(Math.round(m%60))}`:`${Math.round(m)} min`;
+const avg=a=>{a=a.filter(x=>x!=null&&x>=0);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null};
+function renderInd(){const m=$('#mes').value;const R=L.filter(r=>(r.hCham||r.criado||'').startsWith(m));
+ const n=R.length,ok=R.filter(r=>r.desf.startsWith('Concl')).length,neg=R.filter(r=>r.desf.startsWith('Neg')).length,can=R.filter(r=>r.desf==='Cancelada').length,and=R.filter(r=>r.desf==='Em andamento').length;
+ const pc=x=>n?Math.round(x/n*100)+'%':'—';
+ $('#kpis').innerHTML=[[n,'solicitações no mês'],[ok,'concluídas ('+pc(ok)+')'],[neg,'negados com retorno à origem ('+pc(neg)+')',1],[can,'canceladas ('+pc(can)+')'],[and,'em andamento']].map(([v,t,a])=>`<div class="k${a&&v?' alert':''}"><b>${v}</b><span>${t}</span></div>`).join('');
+ const T=[['Liberação da vaga → chamado',avg(R.map(r=>mins(r.hVaga,r.hCham)))],['Chamado → ambulância na unidade',avg(R.map(r=>mins(r.hCham,r.hUpa)))],['Ambulância na unidade → destino',avg(R.map(r=>mins(r.hUpa,r.hDest)))],['Ligação do destino → retorno do paciente',avg(R.map(r=>mins(r.hLig,r.hRet)))]];
+ const mx=Math.max(1,...T.map(t=>t[1]||0));
+ $('#tempos').innerHTML=T.map(([t,v])=>`<div class="brow"><span>${t}</span><i style="width:${v?v/mx*100:0}%"></i><b>${fmt(v)}</b></div>`).join('');
+ const exec=R.filter(r=>r.hUpa).length;
+ $('#fr').innerHTML=`<div class="franq"><i style="width:${Math.min(100,exec/FR*100)}%"></i></div><p>${exec} de ${FR} remoções executadas na competência${exec>FR?` · <b style="color:var(--red)">${exec-FR} excedentes</b>`:''}.</p><p class="hint">Conta como executada a remoção com chegada da ambulância registrada. Canceladas antes da chegada não entram na contagem.</p>`;
+ const g={};R.filter(r=>r.desf.startsWith('Neg')).forEach(r=>g[r.destino]=(g[r.destino]||0)+1);
+ const gm=Math.max(1,...Object.values(g));
+ $('#neg').innerHTML=Object.keys(g).length?Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([d,v])=>`<div class="brow"><span>${esc(d)}</span><i class="r" style="width:${v/gm*100}%"></i><b>${v}</b></div>`).join(''):'<p class="hint">Nenhum caso na competência.</p>';
+ const D=[['Concluída',ok],['Negado – retorno',neg],['Cancelada',can],['Em andamento',and]];
+ const mm=$('#mes').value,RR=L.filter(r=>(r.hCham||r.criado||'').startsWith(mm));const gc={},gt={};RR.filter(r=>r.desf==='Cancelada').forEach(r=>{const k=r.motCanc||'Sem motivo informado';gc[k]=(gc[k]||0)+1});RR.forEach(r=>gt[r.tipo]=(gt[r.tipo]||0)+1);bars('#canm',gc,1);const gp={};RR.filter(r=>r.desf==='Cancelada').forEach(r=>{const k=r.cancPor||'Não informado';gp[k]=(gp[k]||0)+1});bars('#canp',gp,1);bars('#tipos',gt);
+ $('#desfs').innerHTML=D.map(([t,v])=>`<div class="brow"><span>${t}</span><i class="${t.startsWith('Neg')?'r':''}" style="width:${n?v/n*100:0}%"></i><b>${v}</b></div>`).join('')}
+function bars(el,g,red){const e=Object.entries(g).sort((a,b)=>b[1]-a[1]);const m=Math.max(1,...e.map(x=>x[1]));$(el).innerHTML=e.length?e.map(([d,v])=>`<div class="brow"><span>${esc(d)}</span><i class="${red?'r':''}" style="width:${v/m*100}%"></i><b>${v}</b></div>`).join(''):'<p class="hint">Nenhum caso na competência.</p>'}
+function render(){renderTb();renderInd()}
+function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);if(v!=='nova'){render()}window.scrollTo(0,0)}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+const d=new Date();$('#mes').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;$('#mes').addEventListener('change',renderInd);
+$('#role').addEventListener('change',e=>{role=e.target.value;try{localStorage.setItem(K+'-perfil',role)}catch(x){}if(role==='pre'&&!edit)fill(null);applyRole();$('#msg').textContent=''});
+fill(null);render();
+}
+</script>
+</body>
+</html>
