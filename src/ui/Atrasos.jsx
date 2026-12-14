@@ -1,7 +1,7 @@
 // Tela Atrasos (só gestão): trajetos acima do limite, "em aberto" destacado e exportação CSV.
 import { useState } from 'react'
 import { atrasos, trajetos } from '../lib/trajetos.js'
-import { paraCSV } from '../lib/csv.js'
+import { baixarCSV, paraCSV } from '../lib/csv.js'
 import { formatarCompleto, formatarMinutos, mesAtual } from '../lib/tempo.js'
 
 const COLUNAS = ['id', 'nome', 'trajeto', 'chamado', 'chegada', 'tempo', 'aberto']
@@ -26,13 +26,7 @@ export default function Atrasos({ lista, config }) {
     return { id: a.id, nome: s.nome, perna: a.perna, chamado: t.chamado, chegada: t.chegada, minutos: a.minutos, emAberto: a.emAberto }
   })
   function exportar() {
-    const csv = csvAtrasos(linhas)
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `remocoes-atrasos-${mes}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    baixarCSV(`remocoes-atrasos-${mes}.csv`, csvAtrasos(linhas))
   }
   return (
     <section>

@@ -66,3 +66,14 @@ test('destinos: adicionar e desativar', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Desativar Hosp A' }))
   await waitFor(() => expect(api.alternarDestino).toHaveBeenCalledWith(1, false))
 })
+
+test('fechar recusado pelo banco (solicitação em andamento) mostra a mensagem', async () => {
+  const msg = 'Não é possível fechar 2026-12: há 1 solicitação(ões) em andamento (REM-20261231-01). Registre o desfecho (concluída, negada ou cancelada) antes de fechar.'
+  api.fecharCompetencia.mockRejectedValueOnce(new Error(msg))
+  montar()
+  fireEvent.click(await screen.findByRole('button', { name: 'Fechar competência 2026-12' }))
+  expect(screen.getByText(/Só fecha sem solicitação "Em andamento"/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar fechamento' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(msg)
+  expect(screen.getByRole('button', { name: 'Confirmar fechamento' })).toBeInTheDocument()
+})

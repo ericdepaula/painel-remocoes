@@ -2,20 +2,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../data/api.js'
 import { useNome } from '../data/useNome.js'
-import { paraCSV } from '../lib/csv.js'
+import { baixarCSV as baixar, paraCSV } from '../lib/csv.js'
 import { mesAtual } from '../lib/tempo.js'
 import {
   COLUNAS_SOLICITACOES, COLUNAS_HISTORICO, ROTULOS_HISTORICO, linhasSolicitacoes, linhasHistorico,
 } from '../lib/exportacao.js'
-
-function baixar(nomeArquivo, texto) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nomeArquivo
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 export default function Administracao({ config, destinos, recarregar }) {
   const [nome, setNome] = useNome()
@@ -97,6 +88,7 @@ export default function Administracao({ config, destinos, recarregar }) {
             {fechando === c.mes && (
               <p>
                 <span className="hint">Depois de fechada, nenhuma solicitação deste mês poderá ser alterada.</span>{' '}
+                <span className="hint">Só fecha sem solicitação "Em andamento" no mês: registre antes o desfecho de todas.</span>{' '}
                 <button className="pri" onClick={() => fechar(c.mes)}>Confirmar fechamento</button>{' '}
                 <button onClick={() => setFechando(null)}>Cancelar</button>
               </p>
