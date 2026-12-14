@@ -3,7 +3,8 @@
 // de solicitacoes e envia Web Push a todas as inscrições de prestadores em push_inscricoes.
 // Autentica pelo header x-webhook-secret (secret WEBHOOK_SECRET); publicada com --no-verify-jwt.
 // A notificação NÃO leva nome do paciente nem HD (aparece na tela bloqueada): só
-// "<id> · <recurso curto> · <destino>". Inscrições que respondem 404/410 são apagadas.
+// "<id> · <recurso curto> · <destino>". Inscrições que respondem 404/410 (expiradas) ou 403
+// (feitas com outra chave VAPID) são apagadas; o painel refaz a inscrição ao abrir.
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, WEBHOOK_SECRET
 // (SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem em toda Edge Function).
 import webpush from 'npm:web-push@3.6.7'
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
       enviados++
     } catch (e) {
       const status = (e as { statusCode?: number }).statusCode
-      if (status === 404 || status === 410) expiradas.push(s.endpoint)
+      if (status === 404 || status === 410 || status === 403) expiradas.push(s.endpoint)
       else console.error('push falhou', status ?? (e as Error).message)
     }
   }))

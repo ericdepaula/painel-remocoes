@@ -1,5 +1,6 @@
 // Testes do Web Push no botão "Ativar alertas" (spec 5.5): inscrição gravada em push_inscricoes
-// com permissão concedida; sem PushManager nada quebra; aviso do iPhone fora do modo app.
+// com permissão concedida; sem PushManager nada quebra; aviso do iPhone fora do modo app;
+// inscrição com outra chave VAPID é refeita; re-sincronização ao abrir; avisos de negado/indisponível.
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { vi } from 'vitest'
 
@@ -11,13 +12,15 @@ import AtivarAlertas from '../src/ui/AtivarAlertas.jsx'
 const UA_ORIGINAL = navigator.userAgent
 const CHAVE = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'
 
-function simularPush({ permissao = 'granted' } = {}) {
+const bytesDaChave = (b64url) => Uint8Array.from(atob(b64url.replace(/-/g, '+').replace(/_/g, '/') + '='), (c) => c.charCodeAt(0))
+
+function simularPush({ permissao = 'granted', estado = 'default', existente = null } = {}) {
   const sub = {
     toJSON: () => ({ endpoint: 'https://push.exemplo/abc', keys: { p256dh: 'P256', auth: 'AUTH' } }),
   }
-  const pushManager = { getSubscription: vi.fn().mockResolvedValue(null), subscribe: vi.fn().mockResolvedValue(sub) }
+  const pushManager = { getSubscription: vi.fn().mockResolvedValue(existente), subscribe: vi.fn().mockResolvedValue(sub) }
   globalThis.PushManager = function PushManager() {}
-  globalThis.Notification = { permission: 'default', requestPermission: vi.fn().mockResolvedValue(permissao) }
+  globalThis.Notification = { permission: estado, requestPermission: vi.fn().mockResolvedValue(permissao) }
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true, value: { ready: Promise.resolve({ pushManager }) },
   })
@@ -99,4 +102,66 @@ test('iPhone fora do modo app: mostra como receber notificações', () => {
 test('fora do iPhone: sem o aviso', () => {
   render(<AtivarAlertas />)
   expect(screen.queryByText(/No iPhone/)).toBeNull()
+})
+
+test('inscrição existente com outra chave VAPID: cancela e inscreve de novo', async () => {
+  const antiga = {
+    options: { applicationServerKey: new Uint8Array(65).fill(7).buffer },
+    unsubscribe: vi.fn().mockResolvedValue(true),
+    toJSON: () => ({ endpoint: 'https://push.exemplo/velha', keys: { p256dh: 'X', auth: 'Y' } }),
+  }
+  const pm = simularPush({ existente: antiga })
+  render(<AtivarAlertas />)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ativar alertas' })) })
+  expect(antiga.unsubscribe).toHaveBeenCalled()
+  expect(pm.subscribe).toHaveBeenCalled()
+  expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ endpoint: 'https://push.exemplo/abc' }), expect.anything())
+})
+
+test('inscrição existente com a mesma chave: reaproveita', async () => {
+  const atual = {
+    options: { applicationServerKey: bytesDaChave(CHAVE).buffer },
+    unsubscribe: vi.fn(),
+    toJSON: () => ({ endpoint: 'https://push.exemplo/atual', keys: { p256dh: 'P', auth: 'A' } }),
+  }
+  const pm = simularPush({ existente: atual })
+  render(<AtivarAlertas />)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ativar alertas' })) })
+  expect(atual.unsubscribe).not.toHaveBeenCalled()
+  expect(pm.subscribe).not.toHaveBeenCalled()
+  expect(upsert).toHaveBeenCalledWith({ endpoint: 'https://push.exemplo/atual', p256dh: 'P', auth: 'A' }, expect.anything())
+})
+
+test('ao abrir com permissão já concedida: regrava a inscrição sem clique e sem pedir permissão', async () => {
+  simularPush({ estado: 'granted' })
+  await act(async () => { render(<AtivarAlertas />) })
+  expect(Notification.requestPermission).not.toHaveBeenCalled()
+  expect(upsert).toHaveBeenCalledWith({ endpoint: 'https://push.exemplo/abc', p256dh: 'P256', auth: 'AUTH' }, expect.anything())
+})
+
+test('ao abrir com permissão ainda não decidida: não inscreve sozinho', async () => {
+  const pm = simularPush()
+  await act(async () => { render(<AtivarAlertas />) })
+  expect(pm.subscribe).not.toHaveBeenCalled()
+  expect(upsert).not.toHaveBeenCalled()
+})
+
+test('permissão bloqueada: mostra como liberar', () => {
+  simularPush({ estado: 'denied' })
+  render(<AtivarAlertas />)
+  expect(screen.getByText('Notificações no celular bloqueadas — libere nas configurações do navegador.')).toBeInTheDocument()
+})
+
+test('permissão negada no clique: mostra como liberar', async () => {
+  simularPush({ permissao: 'denied' })
+  render(<AtivarAlertas />)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ativar alertas' })) })
+  expect(screen.getByText(/Notificações no celular bloqueadas/)).toBeInTheDocument()
+})
+
+test('navegador sem push: avisa após o clique', async () => {
+  render(<AtivarAlertas />)
+  expect(screen.queryByText('Este navegador não recebe notificações.')).toBeNull()
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ativar alertas' })) })
+  expect(screen.getByText('Este navegador não recebe notificações.')).toBeInTheDocument()
 })

@@ -1,6 +1,8 @@
 // Service worker do painel (spec 5.5): só notificações — não faz cache nem intercepta requisições.
 // "push": mostra a notificação enviada pela Edge Function notificar-prestador ({title, body, tag, url}).
 // "notificationclick": foca uma aba do painel já aberta (levando-a a /prestador) ou abre uma nova.
+// "pushsubscriptionchange": refaz a inscrição com as mesmas opções (melhor esforço); a linha em
+// push_inscricoes é atualizada pelo painel na próxima abertura (o SW não tem a sessão do usuário).
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
@@ -33,4 +35,12 @@ self.addEventListener('notificationclick', (event) => {
     }
     await self.clients.openWindow(alvo)
   })())
+})
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const opcoes = event.oldSubscription && event.oldSubscription.options
+  if (!opcoes || !opcoes.applicationServerKey) return
+  event.waitUntil(self.registration.pushManager.subscribe({
+    userVisibleOnly: true, applicationServerKey: opcoes.applicationServerKey,
+  }).catch(() => {}))
 })

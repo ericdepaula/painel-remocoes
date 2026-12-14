@@ -20,20 +20,45 @@ function chaveParaBytes(b64url) {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
 }
 
-// Deve ser chamada dentro do clique (o Safari exige gesto para requestPermission).
-// Devolve 'inscrito' | 'negado' | 'indisponivel'; lança erro só se o push service/banco falhar.
-export async function inscreverPush() {
-  const chave = import.meta.env.VITE_VAPID_PUBLIC_KEY
-  if (!chave || typeof Notification === 'undefined' || typeof PushManager === 'undefined'
-      || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+// Situação do push neste navegador, sem pedir nada: 'indisponivel' | 'negado' | 'concedido' | 'pendente'.
+export function situacaoPush() {
+  if (!import.meta.env.VITE_VAPID_PUBLIC_KEY || typeof Notification === 'undefined'
+      || typeof PushManager === 'undefined' || typeof navigator === 'undefined'
+      || !('serviceWorker' in navigator)) {
     return 'indisponivel'
   }
-  const permissao = await Notification.requestPermission()
+  if (Notification.permission === 'denied') return 'negado'
+  return Notification.permission === 'granted' ? 'concedido' : 'pendente'
+}
+
+// A inscrição foi feita com esta chave VAPID? (ex.: chaves de dev e de produção na mesma origem).
+// Sem options.applicationServerKey (navegador não expõe) não dá para comparar: reaproveita.
+function mesmaChave(sub, bytes) {
+  const atual = sub.options?.applicationServerKey
+  if (!atual) return true
+  const a = new Uint8Array(atual)
+  return a.length === bytes.length && a.every((b, i) => b === bytes[i])
+}
+
+// Pede permissão (dentro do clique: o Safari exige gesto) ou, com { silencioso: true }, só
+// prossegue se a permissão já foi concedida — usado para re-sincronizar ao abrir o painel.
+// Inscrição com chave VAPID diferente é cancelada e refeita. Grava em push_inscricoes.
+// Devolve 'inscrito' | 'negado' | 'indisponivel' | 'pendente'; lança erro só se o push service/banco falhar.
+export async function inscreverPush({ silencioso = false } = {}) {
+  const situacao = situacaoPush()
+  if (situacao === 'indisponivel') return situacao
+  if (silencioso && situacao !== 'concedido') return situacao
+  const permissao = silencioso ? 'granted' : await Notification.requestPermission()
   if (permissao !== 'granted') return 'negado'
   const reg = await navigator.serviceWorker.ready
   if (!reg?.pushManager) return 'indisponivel'
-  const sub = (await reg.pushManager.getSubscription())
-    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(chave) }))
+  const chave = chaveParaBytes(import.meta.env.VITE_VAPID_PUBLIC_KEY)
+  let sub = await reg.pushManager.getSubscription()
+  if (sub && !mesmaChave(sub, chave)) {
+    await sub.unsubscribe()
+    sub = null
+  }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave })
   const { endpoint, keys } = sub.toJSON()
   // "on conflict do nothing": a mesma inscrição gravada de novo não gera erro (sem policy de update).
   const { error } = await supabase.from('push_inscricoes')
