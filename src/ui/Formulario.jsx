@@ -21,6 +21,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const [msg, setMsg] = useState({ texto: '', erro: false })
   const [reabrindo, setReabrindo] = useState(false)
   const [motivo, setMotivo] = useState('')
+  const [gravacoes, setGravacoes] = useState(0) // conta salvamentos/reaberturas para atualizar o histórico
   const base = useRef(inicial) // valores como o servidor os tinha quando o usuário começou (ou foram salvos)
   const fRef = useRef(f)
   fRef.current = f
@@ -76,6 +77,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
         linha = await criarSolicitacao(formParaLinha(preenchidos), quem)
       }
       setNomeSalvo(quem)
+      setGravacoes((n) => n + 1)
       setMsg({ texto: `${linha?.id ?? solicitacao.id} salva.`, erro: false })
       onSalvo?.(linha)
     } catch (err) {
@@ -89,6 +91,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
     try {
       await reabrirSolicitacao(solicitacao.id, motivo.trim(), nome.trim())
       setReabrindo(false); setMotivo('')
+      setGravacoes((n) => n + 1)
       setMsg({ texto: 'Solicitação reaberta.', erro: false })
     } catch (err) {
       avisoErro(err.message)
@@ -186,7 +189,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           </div>
         )}
       </form>
-      {solicitacao && <Historico solicitacaoId={solicitacao.id} />}
+      {solicitacao && <Historico solicitacaoId={solicitacao.id} versao={`${gravacoes}|${JSON.stringify(solicitacao)}`} />}
     </>
   )
 }

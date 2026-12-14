@@ -123,3 +123,13 @@ test('encerrada há mais de 24 h: upa sem Salvar; gestão reabre com motivo', as
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar reabertura' }))
   await waitFor(() => expect(api.reabrirSolicitacao).toHaveBeenCalledWith('REM-20261214-01', 'erro de digitação', 'Carlos'))
 })
+
+test('histórico é buscado de novo quando a linha muda ou após salvar', async () => {
+  const { container, rerender } = montar('prestador')
+  await waitFor(() => expect(api.buscarHistorico).toHaveBeenCalledTimes(1))
+  rerender(<Formulario perfil="prestador" config={config} destinos={destinos} solicitacao={{ ...base, viat: 'Z' }} onSalvo={vi.fn()} />)
+  await waitFor(() => expect(api.buscarHistorico).toHaveBeenCalledTimes(2))
+  fireEvent.change(campo(container, 'obs_pre'), { target: { value: 'ok' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(api.buscarHistorico).toHaveBeenCalledTimes(3))
+})

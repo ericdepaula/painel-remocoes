@@ -6,14 +6,14 @@ import { formatarCurto } from '../lib/tempo.js'
 
 const valor = (campo, v) => (v == null || v === '' ? '—' : campo.startsWith('h_') ? formatarCurto(v) || v : String(v))
 
-export default function Historico({ solicitacaoId }) {
+export default function Historico({ solicitacaoId, versao }) {
   const [linhas, setLinhas] = useState(null)
   const [erro, setErro] = useState(null)
   useEffect(() => {
     let vivo = true
     buscarHistorico(solicitacaoId).then((r) => vivo && setLinhas(r), (e) => vivo && setErro(e.message))
     return () => { vivo = false }
-  }, [solicitacaoId])
+  }, [solicitacaoId, versao]) // versao muda a cada alteração da linha: refaz a busca
   if (erro) return <p className="msg" style={{ color: 'var(--red)' }}>{erro}</p>
   if (!linhas) return <p className="hint">Carregando histórico…</p>
   return (
