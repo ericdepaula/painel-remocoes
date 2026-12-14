@@ -39,7 +39,8 @@ Copie `.env.example` para `.env` (o `.env` não vai para o git). Só os **nomes*
 |---|---|
 | `npm run dev` | Servidor local do frontend (Vite). |
 | `npm test` | Testes do frontend (Vitest, sem rede). |
-| `npm run build` | Gera `dist/` para publicar. |
+| `npm run build` | Gera `dist/` com as variáveis do `.env` (desenvolvimento) ou do ambiente (build da Cloudflare). |
+| `npm run build:producao` | Gera `dist/` de **produção** a partir do `.env.producao` (`vite build --mode producao`); recusa se faltar alguma `VITE_*` nele ou se apontar para o projeto de dev. |
 | `npm run lint` | Oxlint. |
 | `npm run db:push` | Aplica no banco do `.env` as migrations ainda não aplicadas. |
 | `npm run db:seed` | **SÓ DESENVOLVIMENTO.** Cria usuários e dados fictícios de teste. |

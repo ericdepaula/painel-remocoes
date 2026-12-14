@@ -102,7 +102,8 @@ Faça uma vez, na ordem. `<ref>` = ref do projeto de produção (Dashboard → P
 2. Anote URL, chave `anon` (Project Settings → API) e o ref.
 3. Crie o arquivo `.env.producao` na raiz do projeto (copie `.env.example`; ele é ignorado pelo git) e preencha `VITE_SUPABASE_URL`,
    `VITE_SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF=<ref>` e `SUPABASE_PROD_REF=<ref>`; deixe `SUPABASE_DEV_REF` vazio.
-   O `db.mjs` e o Vite só leem o `.env` por padrão: **todo comando de produção usa `--env .env.producao`** (`node scripts/db.mjs <comando> --env .env.producao`).
+   O `db.mjs` e o Vite só leem o `.env` (desenvolvimento) por padrão: **todo comando de banco de produção usa `--env .env.producao`**
+   (`node scripts/db.mjs <comando> --env .env.producao`) e o build local de produção é **só** `npm run build:producao` (passo 4).
    O build da Cloudflare não lê arquivo nenhum: usa as variáveis cadastradas no painel dela (passo 4). **Não rode `seed` nem `test`.**
 4. `node scripts/db.mjs push --env .env.producao` (aplica todas as migrations). Alternativa em rede aberta: `npx supabase link --project-ref <ref>` e `npx supabase db push`.
 5. Confirme: `node scripts/db.mjs sql "select count(*) from public.config" --env .env.producao` deve devolver 1.
@@ -135,9 +136,16 @@ insert into public.perfis (user_id, perfil) values
 
 ### 4. Cloudflare Pages
 
-1. Workers & Pages → Create → Pages → conectar o repositório (ou `npm run build` e `npx wrangler pages deploy dist`).
+1. Workers & Pages → Create → Pages → conectar o repositório (caminho recomendado).
 2. Build command `npm run build`; output directory `dist`; Node 22 (variável `NODE_VERSION=22`).
-3. Variáveis de ambiente (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY`.
+3. Variáveis de ambiente (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (valores de produção).
+   **Alternativa sem Git (build no seu computador):** `npm run build:producao` e depois `npx wrangler pages deploy dist`.
+   **Nunca** publique o resultado de `npm run build` feito no seu computador: ele usa o `.env` de desenvolvimento (projeto de dev em
+   us-east-1, com contas de teste). O `build:producao` roda `vite build --mode producao`: o Vite lê o `.env` e o `.env.producao`, e o
+   segundo prevalece — mas uma variável que faltar no `.env.producao` seria completada com o valor de dev. Por isso o `vite.config.js`
+   **para o build** se faltar no `.env.producao` qualquer uma das três `VITE_*` acima, ou se `VITE_SUPABASE_URL` contiver o
+   `SUPABASE_DEV_REF` do `.env` (guarda em `scripts/guarda.mjs`). Variáveis `VITE_*` exportadas no terminal também prevalecem sobre
+   os arquivos: use um terminal limpo.
 4. `public/_redirects` (`/* /index.html 200`) já faz as rotas `/upa`, `/prestador`, `/gestao` funcionarem ao recarregar.
 5. Depois do deploy, entre em Administração e cadastre os destinos reais.
 
