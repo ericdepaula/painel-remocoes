@@ -8,6 +8,7 @@ import Formulario from './Formulario.jsx'
 import Painel from './Painel.jsx'
 import Indicadores from './Indicadores.jsx'
 import Atrasos from './Atrasos.jsx'
+import Administracao from './Administracao.jsx'
 import AtivarAlertas, { alertasAtivos } from './AtivarAlertas.jsx'
 import { useAlertaSonoro } from './useAlertaSonoro.js'
 
@@ -22,7 +23,7 @@ export default function Layout({ perfil }) {
   const { sair } = useAuth()
   const abas = ABAS_POR_PERFIL[perfil]
   const [ativa, setAtiva] = useState(abas[0])
-  const { lista, config, destinos } = useSolicitacoes()
+  const { lista, config, destinos, recarregar } = useSolicitacoes()
   const [aberta, setAberta] = useState(null) // o Painel chama setAberta(linha) ao clicar numa linha
   const [ativo, setAtivo] = useState(alertasAtivos)
   const [agora, setAgora] = useState(() => Date.now())
@@ -56,7 +57,7 @@ export default function Layout({ perfil }) {
             <button onClick={() => setAberta(null)}>Voltar à lista</button>
             <Formulario key={aberta.id} solicitacao={aberta} {...props} />
           </>
-        ) : ativa === 'Nova solicitação' ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} /> : <p>{ativa}</p>}
+        ) : ativa === 'Nova solicitação' ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
       </main>
     </>
   )

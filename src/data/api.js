@@ -33,3 +33,24 @@ export async function atualizarConfig(campos) {
 export async function buscarHistorico(id) {
   return ok(await supabase.from('historico').select('*').eq('solicitacao_id', id).order('em', { ascending: false }))
 }
+
+// ---- Administração ----
+export async function listarCompetencias() {
+  return ok(await supabase.from('competencias').select('*').order('mes', { ascending: false }))
+}
+export async function adicionarDestino(nome) {
+  return ok(await supabase.from('destinos').insert({ nome }).select().single())
+}
+export async function alternarDestino(id, ativo) {
+  return ok(await supabase.from('destinos').update({ ativo }).eq('id', id).select().single())
+}
+export async function buscarSolicitacoesDoMes(mes) {
+  return ok(await supabase.from('solicitacoes').select('*').eq('competencia', mes).order('criado_em'))
+}
+// Histórico de um mês = linhas do historico cujas solicitações têm essa competência.
+export async function listarHistoricoDoMes(mes) {
+  const sols = ok(await supabase.from('solicitacoes').select('id').eq('competencia', mes))
+  const ids = sols.map((s) => s.id)
+  if (!ids.length) return []
+  return ok(await supabase.from('historico').select('*').in('solicitacao_id', ids).order('em'))
+}
