@@ -110,7 +110,7 @@ Exemplo: `placa_apoio` (texto, preenchido pelo prestador).
    a conversão em `src/lib/form.js`.
 6. **Testes**: pgTAP em `supabase/tests/` (permissão por perfil, validação) e Vitest em `tests/` (formulário/form.js).
    Rode `npm run db:push`, `npm run db:test` (desenvolvimento) e `npm test`.
-7. Em produção: `npm run db:push` com o `.env` apontando para ela (veja `docs/OPERACAO.md`).
+7. Em produção: `node scripts/db.mjs push --env .env.producao` (nunca altere o `.env` de dev para apontar para produção; veja `docs/OPERACAO.md`, seção "Publicar em produção").
 
 ## Push (resumo)
 
