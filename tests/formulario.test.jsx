@@ -1,0 +1,125 @@
+// Testes do formulário por perfil: bloqueios, diff enviado, blocos condicionais, nome obrigatório, trava de 24 h.
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { vi, beforeEach } from 'vitest'
+
+vi.mock('../src/data/api.js', () => ({
+  criarSolicitacao: vi.fn(async (c) => ({ id: 'REM-NOVO', ...c })),
+  atualizarSolicitacao: vi.fn(async (id, a) => ({ id, ...a })),
+  reabrirSolicitacao: vi.fn(async () => ({})),
+  buscarHistorico: vi.fn(async () => []),
+}))
+import * as api from '../src/data/api.js'
+import Formulario from '../src/ui/Formulario.jsx'
+
+const destinos = [{ id: 1, nome: 'Hospital A', ativo: true }, { id: 2, nome: 'Hospital B', ativo: false }]
+const config = { gestao_edita_prestador: true }
+const base = {
+  id: 'REM-20261214-01', nome: 'Maria', recurso: 'USB – suporte básico', tipo: 'Transferência', destino_id: 1,
+  h_cham: '2026-12-14T12:00:00Z', desf: 'Em andamento', campos_gestao: [], finalizado_em: null,
+}
+const campo = (c, n) => c.querySelector(`[name="${n}"]`)
+const montar = (perfil, solicitacao = base, extra = {}) =>
+  render(<Formulario perfil={perfil} config={config} destinos={destinos} solicitacao={solicitacao} onSalvo={vi.fn()} {...extra} />)
+
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); localStorage.setItem('remocoes-nome', 'Carlos') })
+
+test('upa: h_upa desabilitado e h_cham habilitado', () => {
+  const { container } = montar('upa')
+  expect(campo(container, 'h_upa')).toBeDisabled()
+  expect(campo(container, 'h_cham')).toBeEnabled()
+})
+
+test('prestador altera viat: envia só o campo alterado e o nome', async () => {
+  const { container } = montar('prestador')
+  fireEvent.change(campo(container, 'viat'), { target: { value: 'USA-03' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(api.atualizarSolicitacao).toHaveBeenCalledTimes(1))
+  expect(api.atualizarSolicitacao).toHaveBeenCalledWith('REM-20261214-01', { viat: 'USA-03' }, 'Carlos')
+})
+
+test('nada alterado: mostra "Nada para salvar"', async () => {
+  montar('prestador')
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  expect(screen.getByText('Nada para salvar')).toBeInTheDocument()
+  expect(api.atualizarSolicitacao).not.toHaveBeenCalled()
+})
+
+test('realtime: chegada gravada pelo prestador não é apagada pelo salvamento da UPA', async () => {
+  const { container, rerender } = montar('upa')
+  fireEvent.change(campo(container, 'hd'), { target: { value: 'IAM' } })
+  rerender(<Formulario perfil="upa" config={config} destinos={destinos} solicitacao={{ ...base, h_upa: '2026-12-14T13:00:00Z' }} onSalvo={vi.fn()} />)
+  expect(campo(container, 'h_upa').value).toBe('2026-12-14T10:00')
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(api.atualizarSolicitacao).toHaveBeenCalled())
+  expect(api.atualizarSolicitacao).toHaveBeenCalledWith('REM-20261214-01', { hd: 'IAM' }, 'Carlos')
+})
+
+test('bloco de retorno só em ida e volta', () => {
+  const { container, rerender } = montar('upa')
+  expect(campo(container, 'h_cham2')).toBeNull()
+  rerender(<Formulario perfil="upa" config={config} destinos={destinos} solicitacao={{ ...base, tipo: 'Exame (ida e volta)' }} onSalvo={vi.fn()} />)
+  expect(campo(container, 'h_cham2')).not.toBeNull()
+})
+
+test('seu nome vazio: não chama a API', async () => {
+  localStorage.clear()
+  const { container } = montar('prestador')
+  fireEvent.change(campo(container, 'viat'), { target: { value: 'X' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  expect(screen.getByText('Informe seu nome')).toBeInTheDocument()
+  expect(api.atualizarSolicitacao).not.toHaveBeenCalled()
+})
+
+test('campos_gestao mostra a tag', () => {
+  montar('prestador', { ...base, campos_gestao: ['h_upa'] })
+  expect(screen.getByText('preenchido pela gestão')).toBeInTheDocument()
+})
+
+test('nova solicitação envia os campos preenchidos', async () => {
+  const { container } = montar('upa', null)
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
+  fireEvent.change(campo(container, 'idade'), { target: { value: '40' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
+  const [campos, nome] = api.criarSolicitacao.mock.calls[0]
+  expect(nome).toBe('Carlos')
+  expect(campos).toMatchObject({ nome: 'João', idade: 40, desf: 'Em andamento' })
+  expect(campos).not.toHaveProperty('h_upa')
+})
+
+test('erro do banco aparece em #msg', async () => {
+  api.atualizarSolicitacao.mockRejectedValueOnce(new Error('horário inválido'))
+  const { container } = montar('prestador')
+  fireEvent.change(campo(container, 'viat'), { target: { value: 'X' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  expect(await screen.findByText('horário inválido')).toBeInTheDocument()
+  expect(container.querySelector('#msg')).toHaveStyle({ color: 'var(--red)' })
+})
+
+test('cancelado: Sim define desf e mostra bloco de cancelamento', async () => {
+  const { container } = montar('upa')
+  expect(campo(container, 'mot_canc')).toBeNull()
+  fireEvent.click(screen.getAllByRole('radio', { name: 'Sim' }).find((r) => r.name === 'cancel'))
+  expect(campo(container, 'desf').value).toBe('Cancelada')
+  expect(campo(container, 'mot_canc')).not.toBeNull()
+})
+
+test('prestador sem solicitação vê o aviso', () => {
+  const { container } = montar('prestador', null)
+  expect(container.querySelector('#aviso')).toBeInTheDocument()
+  expect(container.querySelector('form')).toBeNull()
+})
+
+test('encerrada há mais de 24 h: upa sem Salvar; gestão reabre com motivo', async () => {
+  const antiga = { ...base, desf: 'Concluída – paciente entregue no destino', finalizado_em: new Date(Date.now() - 25 * 3600e3).toISOString() }
+  const { unmount } = montar('upa', antiga)
+  expect(screen.getByText('Encerrada — somente a gestão pode reabrir')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Salvar/ })).toBeNull()
+  unmount()
+  montar('gestao', antiga)
+  expect(screen.queryByRole('button', { name: /Salvar/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Reabrir' }))
+  fireEvent.change(screen.getByLabelText('Motivo da reabertura'), { target: { value: 'erro de digitação' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar reabertura' }))
+  await waitFor(() => expect(api.reabrirSolicitacao).toHaveBeenCalledWith('REM-20261214-01', 'erro de digitação', 'Carlos'))
+})

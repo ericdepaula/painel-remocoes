@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
 vi.mock('../src/data/auth.jsx', () => ({ useAuth: vi.fn(), AuthProvider: ({ children }) => children }))
+vi.mock('../src/data/useSolicitacoes.js', () => ({ useSolicitacoes: () => ({ lista: [], config: null, destinos: [] }) }))
 import { useAuth } from '../src/data/auth.jsx'
 import { Rotas, rotaDoPerfil } from '../src/App.jsx'
 import { ABAS_POR_PERFIL } from '../src/ui/Layout.jsx'

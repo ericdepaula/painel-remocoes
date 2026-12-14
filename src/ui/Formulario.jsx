@@ -1,0 +1,192 @@
+// Formulário da solicitação de remoção (porte do <form id="f"> do protótipo), com campos liberados por perfil.
+// Em solicitação existente envia só o que mudou; trava após 24 h do desfecho (spec 5.4 e 5.7).
+import { useEffect, useRef, useState } from 'react'
+import { atualizarSolicitacao, criarSolicitacao, reabrirSolicitacao } from '../data/api.js'
+import { useNome } from '../data/useNome.js'
+import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
+import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
+import { Campo, Seg } from './form/Campo.jsx'
+import Historico from './Historico.jsx'
+
+const VAZIO = { recurso: RECURSOS[0], tipo: TIPOS[0], desf: SITUACOES[0] }
+const DIA = 24 * 3600e3
+const OUTRO = '__outro'
+
+export default function Formulario({ perfil, config, destinos = [], solicitacao, onSalvo }) {
+  const [nomeSalvo, setNomeSalvo] = useNome()
+  const [nome, setNome] = useState(nomeSalvo)
+  const inicial = solicitacao ? linhaParaForm(solicitacao) : VAZIO
+  const [f, setF] = useState(inicial)
+  const [outro, setOutro] = useState(!!solicitacao && !solicitacao.destino_id && !!solicitacao.destino_outro)
+  const [msg, setMsg] = useState({ texto: '', erro: false })
+  const [reabrindo, setReabrindo] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const base = useRef(inicial) // valores como o servidor os tinha quando o usuário começou (ou foram salvos)
+  const fRef = useRef(f)
+  fRef.current = f
+
+  // Atualização em tempo real: campos que o usuário não mexeu acompanham o servidor (spec 5.4).
+  useEffect(() => {
+    if (!solicitacao) return
+    const novo = linhaParaForm(solicitacao)
+    const cur = fRef.current
+    const r = { ...cur }
+    for (const k of Object.keys(novo)) if ((cur[k] ?? '') === (base.current[k] ?? '')) r[k] = novo[k]
+    base.current = { ...base.current, ...novo }
+    setF(r)
+  }, [solicitacao])
+
+  const ed = camposEditaveis(perfil, config || {})
+  const travada = !!solicitacao?.finalizado_em && Date.now() - Date.parse(solicitacao.finalizado_em) > DIA
+  const set = (k, v) => setF((c) => ({ ...c, [k]: v }))
+  const ctx = { f, set, ed, gestao: solicitacao?.campos_gestao ?? [], travada }
+  const avisoErro = (texto) => setMsg({ texto, erro: true })
+
+  if (perfil === 'prestador' && !solicitacao) {
+    return <div id="aviso">No perfil do prestador não é possível abrir solicitações. Selecione uma remoção na aba Acompanhamento para registrar os horários de responsabilidade da prestadora e, quando for o caso, o desfecho ou o cancelamento.</div>
+  }
+
+  const cancelado = f.desf === 'Cancelada'
+  const mudarCancel = (v) => setF((c) => ({
+    ...c, desf: v === 'Sim' ? 'Cancelada' : c.desf === 'Cancelada' ? SITUACOES[0] : c.desf,
+  }))
+  const ativos = destinos.filter((d) => d.ativo !== false || String(d.id) === f.destino_id)
+  const mudarDestino = (v) => {
+    setOutro(v === OUTRO)
+    setF((c) => ({ ...c, destino_id: v === OUTRO ? '' : v, destino_outro: v === OUTRO ? c.destino_outro : '' }))
+  }
+  const destOff = !ed.has('destino_id') || travada
+
+  async function salvar(e) {
+    e.preventDefault()
+    const quem = nome.trim()
+    if (!quem) return avisoErro('Informe seu nome')
+    if (ed.has('nome') && !solicitacao && !f.nome?.trim()) return avisoErro('Informe o nome do paciente.')
+    try {
+      let linha
+      if (solicitacao) {
+        const diff = diferenca(base.current, f, ed)
+        if (!Object.keys(diff).length) return setMsg({ texto: 'Nada para salvar', erro: false })
+        if (diff.desf === 'Cancelada' && (!f.mot_canc || !f.canc_por)) return avisoErro('Informe quem cancelou e o motivo do cancelamento.')
+        linha = await atualizarSolicitacao(solicitacao.id, formParaLinha(diff), quem)
+        base.current = { ...base.current, ...diff }
+      } else {
+        if (cancelado && (!f.mot_canc || !f.canc_por)) return avisoErro('Informe quem cancelou e o motivo do cancelamento.')
+        const preenchidos = Object.fromEntries(Object.entries(f).filter(([k, v]) => ed.has(k) && v !== ''))
+        linha = await criarSolicitacao(formParaLinha(preenchidos), quem)
+      }
+      setNomeSalvo(quem)
+      setMsg({ texto: `${linha?.id ?? solicitacao.id} salva.`, erro: false })
+      onSalvo?.(linha)
+    } catch (err) {
+      avisoErro(err.message)
+    }
+  }
+
+  async function reabrir() {
+    if (!nome.trim()) return avisoErro('Informe seu nome')
+    if (!motivo.trim()) return avisoErro('Informe o motivo da reabertura')
+    try {
+      await reabrirSolicitacao(solicitacao.id, motivo.trim(), nome.trim())
+      setReabrindo(false); setMotivo('')
+      setMsg({ texto: 'Solicitação reaberta.', erro: false })
+    } catch (err) {
+      avisoErro(err.message)
+    }
+  }
+
+  return (
+    <>
+      <form id="f" noValidate onSubmit={salvar}>
+        <div className="bar"><div><div className="hint">Nº da solicitação</div><div className="id" id="fid">{solicitacao?.id ?? 'gerado ao salvar'}</div></div>
+          <div className="hint" id="modo">{solicitacao ? 'Atualizando solicitação' : 'Nova remoção'}</div></div>
+
+        <fieldset><legend>Paciente e regulação <span className="tag">Preenchimento: UPA</span></legend>
+          <Campo ctx={ctx} nome="sisreg" inputMode="numeric" />
+          <Campo ctx={ctx} nome="nome" wide required />
+          <Campo ctx={ctx} nome="idade" inputMode="numeric" />
+          <Campo ctx={ctx} nome="hd" wide />
+          <Campo ctx={ctx} nome="recurso" opcoes={RECURSOS} />
+          <Campo ctx={ctx} nome="tipo" opcoes={TIPOS} />
+          <Seg ctx={ctx} nome="vaga_zero" />
+          <label className={`wide${destOff ? ' lock' : ''}`}>{f.tipo === 'Alta para casa' ? 'Destino (endereço do paciente)' : 'Destino'}
+            <select name="destino_id" disabled={destOff} value={outro ? OUTRO : f.destino_id ?? ''} onChange={(e) => mudarDestino(e.target.value)}>
+              <option value="">Selecione</option>
+              {ativos.map((d) => <option key={d.id} value={String(d.id)}>{d.nome}</option>)}
+              <option value={OUTRO}>Outro</option>
+            </select></label>
+          {outro && <Campo ctx={ctx} nome="destino_outro" wide />}
+          <Campo ctx={ctx} nome="solic" wide placeholder="Nome e função" />
+        </fieldset>
+
+        <fieldset><legend>Condições para o transporte <span className="tag">Preenchimento: UPA</span></legend>
+          <Seg ctx={ctx} nome="iot" />
+          <Seg ctx={ctx} nome="dva" />
+          {f.dva === 'Sim' && <Campo ctx={ctx} nome="dva_qual" placeholder="Ex.: noradrenalina" />}
+          <Seg ctx={ctx} nome="acomp" />
+          <Seg ctx={ctx} nome="pront" />
+        </fieldset>
+
+        <fieldset><legend>Vaga e chamado <span className="tag">Preenchimento: UPA</span></legend>
+          <Campo ctx={ctx} nome="h_vaga" tipo="data" />
+          <Campo ctx={ctx} nome="h_cham" tipo="data" />
+        </fieldset>
+
+        <fieldset><legend>Execução da remoção <span className="tag pre">Preenchimento: prestador</span></legend>
+          <Campo ctx={ctx} nome="viat" placeholder="Ex.: prefixo ou placa" />
+          <Campo ctx={ctx} nome="h_upa" tipo="data" />
+          <Campo ctx={ctx} nome="h_sai" tipo="data" />
+          <Campo ctx={ctx} nome="h_dest" tipo="data" />
+          <Campo ctx={ctx} nome="h_lib" tipo="data" />
+        </fieldset>
+
+        {ehIdaVolta(f.tipo) && (
+          <fieldset className="aval" id="aval"><legend>Retorno de avaliação / exame <small>paciente aguardando no destino após a liberação da equipe</small></legend>
+            <Campo ctx={ctx} nome="h_lig" tipo="data" />
+            <Campo ctx={ctx} nome="h_cham2" tipo="data" />
+            <Campo ctx={ctx} nome="viat2" />
+            <Campo ctx={ctx} nome="h_busca" tipo="data" />
+            <Campo ctx={ctx} nome="h_ret" tipo="data" />
+          </fieldset>
+        )}
+
+        <fieldset><legend>Desfecho <span className="tag">Preenchimento: UPA e prestador</span></legend>
+          <Campo ctx={ctx} nome="desf" opcoes={SITUACOES} />
+          <Seg ctx={ctx} nome="cancel" rotulo="Atendimento cancelado?" valor={cancelado ? 'Sim' : 'Não'} onMudar={mudarCancel} editavel={ed.has('desf') && !travada} />
+          {cancelado && (
+            <>
+              <Seg ctx={ctx} nome="canc_por" opcoes={['UPA', 'Prestador']} />
+              <Campo ctx={ctx} nome="h_canc" tipo="data" />
+              <Campo ctx={ctx} nome="mot_canc" opcoes={MOTIVOS_CANCELAMENTO} vazio="Selecione" />
+              <Campo ctx={ctx} nome="mot_det" />
+            </>
+          )}
+          <Campo ctx={ctx} nome="obs" tipo="textarea" wide rotulo={ROTULOS.obs} placeholder="Ex.: equipe cirúrgica avaliou e negou a internação; motivo informado pelo destino" />
+        </fieldset>
+
+        <fieldset><legend>Observações do prestador <span className="tag pre">Preenchimento: prestador</span></legend>
+          <Campo ctx={ctx} nome="obs_pre" tipo="textarea" wide placeholder="Ex.: espera na regulação do destino, intercorrência clínica, troca de viatura" />
+        </fieldset>
+
+        <div className="bar">
+          <div className="msg" id="msg" role="status" style={msg.erro ? { color: 'var(--red)' } : undefined}>{msg.texto}</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+            <label>Seu nome<input name="seu_nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></label>
+            {travada ? (
+              perfil === 'gestao'
+                ? <button type="button" onClick={() => setReabrindo(true)}>Reabrir</button>
+                : <span className="hint">Encerrada — somente a gestão pode reabrir</span>
+            ) : <button className="pri" type="submit">Salvar solicitação</button>}
+          </div>
+        </div>
+        {travada && perfil === 'gestao' && reabrindo && (
+          <div className="bar">
+            <label className="wide">Motivo da reabertura<input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
+            <button type="button" className="pri" onClick={reabrir}>Confirmar reabertura</button>
+          </div>
+        )}
+      </form>
+      {solicitacao && <Historico solicitacaoId={solicitacao.id} />}
+    </>
+  )
+}
