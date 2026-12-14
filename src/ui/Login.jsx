@@ -1,0 +1,35 @@
+// Tela de login (e-mail + senha) no visual de fieldset do protótipo.
+import { useState } from 'react'
+import { useAuth } from '../data/auth.jsx'
+
+export default function Login() {
+  const { entrar } = useAuth()
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function enviar(e) {
+    e.preventDefault()
+    setEnviando(true); setErro('')
+    try { await entrar(email, senha) } catch (err) { setErro(err.message) }
+    setEnviando(false)
+  }
+
+  return (
+    <>
+      <header><div className="wrap"><div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div></div></header>
+      <main className="wrap">
+        <form onSubmit={enviar}>
+          <fieldset>
+            <legend>Entrar</legend>
+            <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
+            <label>Senha<input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoComplete="current-password" /></label>
+            {erro && <p role="alert" className="wide">{erro}</p>}
+            <button className="pri wide" type="submit" disabled={enviando}>Entrar</button>
+          </fieldset>
+        </form>
+      </main>
+    </>
+  )
+}
