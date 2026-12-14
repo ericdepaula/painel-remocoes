@@ -75,3 +75,6 @@ tr.row{cursor:pointer}tr.row:hover td{background:var(--bg)}
 .franq{height:22px;border-radius:6px;background:var(--panel);overflow:hidden;margin:8px 0}
 .franq i{display:block;height:100%;background:var(--ink)}
 
+tr.critico td,tr.atrasado td{background:color-mix(in srgb,var(--red) 12%,var(--card))}
+tr.critico td:first-child,tr.atrasado td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+tr.critico .st.and{color:var(--red)}
