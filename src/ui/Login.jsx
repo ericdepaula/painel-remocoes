@@ -18,8 +18,8 @@ export default function Login() {
 
   return (
     <>
-      <header><div className="wrap"><div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div></div></header>
-      <main className="wrap">
+      <header className="topo"><div className="wrap topo-linha"><div className="marca"><span className="marca-sinal" aria-hidden="true" /><div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div></div></div></header>
+      <main className="wrap login">
         <form onSubmit={enviar}>
           <fieldset>
             <legend>Entrar</legend>

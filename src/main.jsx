@@ -2,6 +2,7 @@
 // de notificações (public/sw.js, spec 5.5) quando o navegador tem suporte.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/exo-2'
 import './styles.css'
 import App from './App.jsx'
 

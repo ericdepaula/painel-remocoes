@@ -1,4 +1,4 @@
-// Cabeçalho + abas por perfil (visual do protótipo); abas ainda sem tela (Task 11) são placeholder.
+// Cabeçalho + abas por perfil (identidade InSaúde; no celular as abas rolam na horizontal e a ativa fica visível).
 // Mantém a solicitação aberta para edição (`aberta`), sincronizada com o tempo real.
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
@@ -42,19 +42,32 @@ export default function Layout({ perfil }) {
   const props = { perfil, config, destinos, onSalvo: setAberta }
   return (
     <>
-      <header><div className="wrap">
-        <div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div>
-        <div className="perfil">{ROTULO[perfil]} {ehPrestador && <AtivarAlertas onAtivado={() => setAtivo(true)} />} <button onClick={sair}>Sair</button></div>
-        <nav role="tablist">
-          {abas.map((a) => (
-            <button key={a} role="tab" aria-selected={a === ativa} onClick={() => setAtiva(a)}>{a}</button>
-          ))}
+      <header className="topo">
+        <div className="wrap topo-linha">
+          <div className="marca">
+            <span className="marca-sinal" aria-hidden="true" />
+            <div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div>
+          </div>
+          <div className="perfil">
+            <span className="perfil-nome">{ROTULO[perfil]}</span>
+            {ehPrestador && <AtivarAlertas onAtivado={() => setAtivo(true)} />}
+            <button className="sair" onClick={sair}>Sair</button>
+          </div>
+        </div>
+        <nav className="abas" aria-label="Seções">
+          <div className="wrap abas-trilha" role="tablist">
+            {abas.map((a) => (
+              <button key={a} role="tab" aria-selected={a === ativa}
+                ref={a === ativa ? (el) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) : undefined}
+                onClick={() => { setAtiva(a); setAberta(null) }}>{a}</button>
+            ))}
+          </div>
         </nav>
-      </div></header>
+      </header>
       <main className="wrap">
         {aberta ? (
           <>
-            <button onClick={() => setAberta(null)}>Voltar à lista</button>
+            <button className="voltar" onClick={() => setAberta(null)}>← Voltar à lista</button>
             <Formulario key={aberta.id} solicitacao={aberta} {...props} />
           </>
         ) : ativa === 'Nova solicitação' ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
