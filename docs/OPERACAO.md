@@ -138,7 +138,7 @@ insert into public.perfis (user_id, perfil) values
 
 1. Workers & Pages → Create → Pages → conectar o repositório (caminho recomendado).
 2. Build command `npm run build`; output directory `dist`; Node 22 (variável `NODE_VERSION=22`).
-3. Variáveis de ambiente (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (valores de produção).
+3. Variáveis de ambiente (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (valores de produção; a chave é a Publishable `sb_publishable_…`, nunca a secret).
    **Alternativa sem Git (build no seu computador):** `npm run build:producao` e depois `npx wrangler pages deploy dist`.
    **Nunca** publique o resultado de `npm run build` feito no seu computador: ele usa o `.env` de desenvolvimento (projeto de dev em
    us-east-1, com contas de teste). O `build:producao` roda `vite build --mode producao`: o Vite lê o `.env` e o `.env.producao`, e o

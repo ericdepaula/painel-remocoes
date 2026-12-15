@@ -60,3 +60,18 @@ export function recusaBuildProducao(varsProducao, devRef) {
   }
   return null
 }
+
+// Chave secreta (sb_secret_… ou JWT service_role) numa variável VITE_* vai parar no navegador de todo mundo
+// e ignora as permissões do banco. Usada pelo vite.config.js em todo modo (dev, build, build:producao).
+export function recusaChaveSecreta(vars) {
+  for (const [nome, valor] of Object.entries(vars || {})) {
+    if (!nome.startsWith('VITE_') || typeof valor !== 'string') continue
+    let secreta = valor.startsWith('sb_secret_')
+    const partes = valor.split('.')
+    if (!secreta && partes.length === 3) {
+      try { secreta = JSON.parse(Buffer.from(partes[1], 'base64url').toString()).role === 'service_role' } catch { /* não é JWT */ }
+    }
+    if (secreta) return `RECUSADO: ${nome} contém uma chave secreta do Supabase. Use a chave pública (Publishable key, sb_publishable_…) em Project Settings > API Keys.`
+  }
+  return null
+}

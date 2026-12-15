@@ -1,4 +1,4 @@
-import { recusaProducao, recusaBuildProducao, lerArquivoEnv, VARS_BUILD } from '../scripts/guarda.mjs'
+import { recusaProducao, recusaChaveSecreta, recusaBuildProducao, lerArquivoEnv, VARS_BUILD } from '../scripts/guarda.mjs'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -53,4 +53,12 @@ test('lerArquivoEnv: chave=valor, aspas, comentários; null se não existe', () 
   writeFileSync(arq, '# comentario\nA=1\r\nB = "dois" \nC=\'tres\'\n\nlixo\n')
   expect(lerArquivoEnv(arq)).toEqual({ A: '1', B: 'dois', C: 'tres' })
   expect(lerArquivoEnv(join(dir, 'nao-existe'))).toBeNull()
+})
+
+test('chave secreta numa VITE_* (iria para o navegador) é recusada', () => {
+  const jwt = (role) => 'x.' + Buffer.from(JSON.stringify({ role })).toString('base64url') + '.y'
+  expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: 'sb_secret_abc' })).toMatch(/VITE_SUPABASE_ANON_KEY/)
+  expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: jwt('service_role') })).toMatch(/secreta/)
+  expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: 'sb_publishable_abc' })).toBeNull()
+  expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: jwt('anon'), OUTRA: 'sb_secret_x' })).toBeNull()
 })
