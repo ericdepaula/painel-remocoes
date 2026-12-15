@@ -47,7 +47,7 @@ Copie `.env.example` para `.env` (o `.env` não vai para o git). Só os **nomes*
 | `npm run db:test` | **SÓ DESENVOLVIMENTO.** Roda os testes pgTAP (`supabase/tests`). |
 | `node scripts/db.mjs sql "<consulta>"` | Consulta avulsa; imprime JSON. |
 | `node scripts/db.mjs vault-set <nome> <VARIAVEL>` | Grava um segredo no Vault com o valor da variável do `.env` (valor nunca é impresso). |
-| `node scripts/gerar-icones.mjs` | Regera `public/icon-192.png` e `icon-512.png`. |
+| `node scripts/gerar-icones.mjs` | Regera os ícones em `public/` (app, iPhone, badge de notificação e `favicon.svg`); cores no topo do script. |
 
 `seed` e `test` só rodam se o projeto alvo for o `SUPABASE_DEV_REF` (falha fechada). Para produção use um arquivo à parte: `node scripts/db.mjs push --env .env.producao` (arquivos `.env.*` são ignorados pelo git; veja `docs/OPERACAO.md`).
 
