@@ -180,5 +180,6 @@ e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere 
   nele**: para isso, siga "Publicar em produção" (projeto em São Paulo).
 - As contas `upa@teste.local`, `prestador@teste.local` e `gestao@teste.local` tiveram a senha do seed trocada por senhas fortes,
   entregues no arquivo local `SENHAS.txt` (ignorado pelo git). Rodar o seed de novo **não** volta a senha antiga.
-- Trocar a senha de uma conta: Dashboard → Authentication → Users → (usuário) → "Reset password" não funciona com e-mails `.local`;
-  use os três pontinhos → editar/definir senha, ou peça a quem mantém o sistema.
+- Trocar a senha de uma conta: o e-mail de recuperação não funciona com endereços `.local`. Use a API de administração do Supabase
+  (`PUT https://<ref>.supabase.co/auth/v1/admin/users/<uuid>` com a chave secreta, corpo `{"password": "..."}`), rodando num script
+  local — **nunca** no navegador nem em variável `VITE_*`.
