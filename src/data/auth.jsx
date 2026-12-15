@@ -75,7 +75,7 @@ export function AuthProvider({ children }) {
 
   async function entrar(email, senha) {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha })
-    if (error) throw new Error('E-mail ou senha inválidos')
+    if (error) throw new Error(mensagemDeLogin(error))
   }
   const sair = () => supabase.auth.signOut()
 
@@ -83,3 +83,11 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(Ctx)
+
+// Texto do erro de login: "senha inválida" só quando é isso; rede/bloqueio e outros erros mostram o motivo real.
+export function mensagemDeLogin(error) {
+  if (error?.code === 'invalid_credentials' || /invalid login credentials/i.test(error?.message || '')) return 'E-mail ou senha inválidos'
+  if (error?.name === 'AuthRetryableFetchError' || error?.status === 0 || /failed to fetch|network/i.test(error?.message || ''))
+    return 'Sem conexão com o servidor. Verifique a internet ou se a rede bloqueia o endereço do Supabase.'
+  return `Não foi possível entrar: ${error?.message || 'erro desconhecido'}`
+}

@@ -21,7 +21,6 @@ são escolhas feitas sem consulta e melhorias pequenas que ficaram para depois.
 ## Pequenas pendências (melhorias futuras)
 
 **Interface**
-- Login mostra "senha inválida" também para erro de rede.
 - Formulário: campo "Outro" do destino não se atualiza por realtime; mensagens vermelhas não somem ao editar; depois de criar, a aba "Nova" mostra a edição em vez de um formulário em branco.
 - Histórico mostra booleanos como true/false e o destino como número.
 - Linhas do painel sem acesso por teclado (igual ao protótipo); perna de volta sem rótulo "retorno".
