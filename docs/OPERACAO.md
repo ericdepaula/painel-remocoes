@@ -173,3 +173,12 @@ Ao final, remova as solicitações de teste (seção "Apagar solicitações").
 **Revogue o token de acesso do Supabase** usado pelo `db.mjs` (Dashboard → Account → Access Tokens → Revoke) e apague
 `SUPABASE_ACCESS_TOKEN` do `.env` e do `.env.producao`. Gere um token novo só quando precisar aplicar uma migration. Guarde as chaves VAPID privadas
 e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere novos, refaça os passos 3.3–3.5 e peça ao prestador para reabrir o painel.
+
+## Situação atual (fase de testes, dezembro/2026)
+
+- O site publicado usa o projeto Supabase de desenvolvimento (us-east-1), com dados fictícios. **Não lance dados reais de pacientes
+  nele**: para isso, siga "Publicar em produção" (projeto em São Paulo).
+- As contas `upa@teste.local`, `prestador@teste.local` e `gestao@teste.local` tiveram a senha do seed trocada por senhas fortes,
+  entregues no arquivo local `SENHAS.txt` (ignorado pelo git). Rodar o seed de novo **não** volta a senha antiga.
+- Trocar a senha de uma conta: Dashboard → Authentication → Users → (usuário) → "Reset password" não funciona com e-mails `.local`;
+  use os três pontinhos → editar/definir senha, ou peça a quem mantém o sistema.

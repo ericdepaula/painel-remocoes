@@ -6,3 +6,6 @@ supabase/.temp
 .superpowers/
 .env.*
 !.env.example
+
+# senhas geradas localmente (nunca versionar)
+SENHAS.txt
