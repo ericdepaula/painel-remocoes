@@ -1,4 +1,4 @@
-import { recusaProducao, recusaChaveSecreta, recusaBuildProducao, lerArquivoEnv, VARS_BUILD } from '../scripts/guarda.mjs'
+import { recusaProducao, recusaChaveSecreta, faltamVarsBuild, recusaBuildProducao, lerArquivoEnv, VARS_BUILD } from '../scripts/guarda.mjs'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -61,4 +61,9 @@ test('chave secreta numa VITE_* (iria para o navegador) é recusada', () => {
   expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: jwt('service_role') })).toMatch(/secreta/)
   expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: 'sb_publishable_abc' })).toBeNull()
   expect(recusaChaveSecreta({ VITE_SUPABASE_ANON_KEY: jwt('anon'), OUTRA: 'sb_secret_x' })).toBeNull()
+})
+
+test('build sem as VITE_* obrigatórias é recusado (site sairia em branco)', () => {
+  expect(faltamVarsBuild({ VITE_SUPABASE_URL: 'https://x.supabase.co' })).toMatch(/VITE_SUPABASE_ANON_KEY.*VITE_VAPID_PUBLIC_KEY/)
+  expect(faltamVarsBuild({ VITE_SUPABASE_URL: 'a', VITE_SUPABASE_ANON_KEY: 'b', VITE_VAPID_PUBLIC_KEY: 'c' })).toBeNull()
 })

@@ -8,14 +8,18 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { lerArquivoEnv, recusaBuildProducao, recusaChaveSecreta } from './scripts/guarda.mjs'
+import { faltamVarsBuild, lerArquivoEnv, recusaBuildProducao, recusaChaveSecreta } from './scripts/guarda.mjs'
 
 const raiz = dirname(fileURLToPath(import.meta.url))
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   // Nunca deixa uma chave secreta ir para o navegador (dev, build e build:producao; inclui variáveis do painel da Cloudflare).
   const secreta = recusaChaveSecreta(loadEnv(mode, raiz, 'VITE_'))
   if (secreta) throw new Error(secreta)
+  if (command === 'build') {
+    const falta = faltamVarsBuild(loadEnv(mode, raiz, 'VITE_'))
+    if (falta) throw new Error(falta)
+  }
   if (mode === 'producao') {
     const recusa = recusaBuildProducao(
       lerArquivoEnv(join(raiz, '.env.producao')),
