@@ -146,7 +146,9 @@ insert into public.perfis (user_id, perfil) values
    **para o build** se faltar no `.env.producao` qualquer uma das três `VITE_*` acima, ou se `VITE_SUPABASE_URL` contiver o
    `SUPABASE_DEV_REF` do `.env` (guarda em `scripts/guarda.mjs`). Variáveis `VITE_*` exportadas no terminal também prevalecem sobre
    os arquivos: use um terminal limpo.
-4. `public/_redirects` (`/* /index.html 200`) já faz as rotas `/upa`, `/prestador`, `/gestao` funcionarem ao recarregar.
+4. `wrangler.jsonc` (raiz) publica a pasta `dist` como Worker com `not_found_handling: single-page-application`: é isso que faz
+   `/upa`, `/prestador`, `/gestao` funcionarem ao recarregar. O nome em `wrangler.jsonc` deve ser o nome do projeto na Cloudflare.
+   As variáveis `VITE_*` são de **build**: cadastre em Settings → Build → Variables and secrets (não nas variáveis do Worker).
 5. Depois do deploy, entre em Administração e cadastre os destinos reais.
 
 ### 5. Roteiro de teste manual

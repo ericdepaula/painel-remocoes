@@ -1,0 +1,12 @@
+// Publicação na Cloudflare (Workers com arquivos estáticos, que é o fluxo padrão de "Workers & Pages → Create").
+// O build (`npm run build`) gera a pasta dist; o Worker só serve esses arquivos.
+// "single-page-application": qualquer rota que não seja arquivo (/upa, /prestador, /gestao) devolve o index.html,
+// e o React Router decide a tela. (Substitui o antigo public/_redirects, que o Worker recusa.)
+{
+  "name": "painel-remocoes",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

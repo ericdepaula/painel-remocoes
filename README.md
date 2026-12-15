@@ -69,7 +69,7 @@ supabase/migrations/   0001 esquema · 0002 permissões · 0003 histórico · 00
 supabase/tests/        testes pgTAP das migrations
 supabase/seed.sql      dados de teste (SÓ desenvolvimento)
 supabase/functions/notificar-prestador/   Edge Function que envia o Web Push
-public/         sw.js (notificações), manifest, ícones, _redirects (SPA na Cloudflare)
+public/         sw.js (notificações), manifest, ícones (rotas da SPA na Cloudflare: wrangler.jsonc)
 scripts/        db.mjs (banco via HTTPS), guarda.mjs (trava de produção), gerar-icones.mjs
 tests/          testes Vitest
 docs/           ARQUITETURA.md, OPERACAO.md, PENDENCIAS.md (decisões e melhorias futuras), spec e plano
