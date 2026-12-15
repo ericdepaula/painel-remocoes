@@ -9,3 +9,4 @@ supabase/.temp
 
 # senhas geradas localmente (nunca versionar)
 SENHAS.txt
+!.env.production

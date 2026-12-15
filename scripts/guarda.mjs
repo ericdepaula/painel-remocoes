@@ -76,9 +76,9 @@ export function recusaChaveSecreta(vars) {
   return null
 }
 
-// Build sem as variáveis do frontend gera um site em branco ("supabaseUrl is required"). Na Cloudflare elas são
-// variáveis de BUILD (Settings → Build → Variables and secrets), não variáveis do Worker.
+// Build sem as variáveis do frontend gera um site em branco ("supabaseUrl is required"). No site publicado elas vêm
+// do .env.production (versionado, só valores públicos).
 export function faltamVarsBuild(vars) {
   const faltam = VARS_BUILD.filter((n) => !vars?.[n])
-  return faltam.length ? `RECUSADO: build sem ${faltam.join(', ')}. Na Cloudflare, cadastre em Settings → Build → Variables and secrets.` : null
+  return faltam.length ? `RECUSADO: build sem ${faltam.join(', ')}. Confira o .env.production (versionado) ou o .env local.` : null
 }

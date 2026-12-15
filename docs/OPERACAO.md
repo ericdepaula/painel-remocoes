@@ -148,7 +148,8 @@ insert into public.perfis (user_id, perfil) values
    os arquivos: use um terminal limpo.
 4. `wrangler.jsonc` (raiz) publica a pasta `dist` como Worker com `not_found_handling: single-page-application`: é isso que faz
    `/upa`, `/prestador`, `/gestao` funcionarem ao recarregar. O nome em `wrangler.jsonc` deve ser o nome do projeto na Cloudflare.
-   As variáveis `VITE_*` são de **build**: cadastre em Settings → Build → Variables and secrets (não nas variáveis do Worker).
+   As variáveis `VITE_*` do site ficam no arquivo versionado **`.env.production`** (só valores públicos), que o `npm run build` lê:
+   a Cloudflare recusa variáveis de build em site estático. Para trocar de projeto Supabase, edite esse arquivo e faça push.
 5. Depois do deploy, entre em Administração e cadastre os destinos reais.
 
 ### 5. Roteiro de teste manual
@@ -179,7 +180,7 @@ e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere 
 ## Situação atual (fase de testes, dezembro/2026)
 
 - Endereço do site: https://painel-remocoes.ericdepaula39.workers.dev (Cloudflare Worker `painel-remocoes`; cada push no `main`
-  publica de novo). Se faltar alguma `VITE_*` nas variáveis de build, o build para com "RECUSADO: build sem ...".
+  publica de novo). Se faltar alguma `VITE_*` no `.env.production`, o build para com "RECUSADO: build sem ...".
 - O site publicado usa o projeto Supabase de desenvolvimento (us-east-1), com dados fictícios. **Não lance dados reais de pacientes
   nele**: para isso, siga "Publicar em produção" (projeto em São Paulo).
 - As contas `upa@teste.local`, `prestador@teste.local` e `gestao@teste.local` tiveram a senha do seed trocada por senhas fortes,

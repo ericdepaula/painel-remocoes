@@ -24,7 +24,7 @@ Copie `.env.example` para `.env` (o `.env` não vai para o git). Só os **nomes*
 
 | Variável | Para que serve |
 |---|---|
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Frontend: endereço e chave pública do projeto Supabase (Publishable key `sb_publishable_…`; nunca a `sb_secret_…` — o build recusa). |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Frontend: endereço e chave pública do projeto Supabase (Publishable key `sb_publishable_…`; nunca a `sb_secret_…` — o build recusa). No site publicado vêm do `.env.production` (versionado). |
 | `VITE_VAPID_PUBLIC_KEY` | Frontend: chave pública do Web Push. |
 | `SUPABASE_ACCESS_TOKEN` | Só `scripts/db.mjs`: token pessoal da Management API. Nunca no frontend. |
 | `SUPABASE_PROJECT_REF` | Só `db.mjs`: ref do projeto alvo (opcional se `VITE_SUPABASE_URL` estiver preenchida). |
