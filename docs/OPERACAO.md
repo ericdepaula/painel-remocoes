@@ -142,10 +142,10 @@ insert into public.perfis (user_id, perfil) values
 ### 3. Push (chaves VAPID NOVAS)
 
 1. Gere um par **novo** para produção (não reutilize o de desenvolvimento): `npx web-push generate-vapid-keys`.
-2. No `.env.producao`: `VITE_VAPID_PUBLIC_KEY` (pública; é o mesmo valor do `VAPID_PUBLIC_KEY` da função, no passo 3), `VAPID_PRIVATE_KEY` (privada), `VAPID_SUBJECT=mailto:<e-mail de contato>`,
+2. No `.env.producao`: `VITE_VAPID_PUBLIC_KEY` (pública; é o mesmo valor do `VAPID_PUBLIC_KEY` da função, no passo 3), `VAPID_PRIVATE_KEY` (privada), `VAPID_SUBJECT=https://<endereço do site>` (use o endereço do site, **não** `mailto:` — a Apple recusou o `mailto:` com 403 `BadJwtToken` e os iPhones ficaram sem push, enquanto o Android recebia; corrigido em 16/12/2026),
    `WEBHOOK_SECRET=<texto aleatório longo>`, `NOTIFICAR_PRESTADOR_URL=https://<ref>.supabase.co/functions/v1/notificar-prestador`.
 3. Segredos da função (Supabase CLI logada: `npx supabase login`; `npx supabase link --project-ref <ref>`):
-   `npx supabase secrets set VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> VAPID_SUBJECT=mailto:<contato> WEBHOOK_SECRET=<segredo>`
+   `npx supabase secrets set VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> VAPID_SUBJECT=https://<endereço do site> WEBHOOK_SECRET=<segredo>`
 4. `npx supabase functions deploy notificar-prestador --no-verify-jwt` (a autenticação é o header `x-webhook-secret`, não o JWT).
 5. Vault (valores lidos do `.env.producao`, nunca impressos):
    `node scripts/db.mjs vault-set notificar_prestador_url NOTIFICAR_PRESTADOR_URL --env .env.producao`
