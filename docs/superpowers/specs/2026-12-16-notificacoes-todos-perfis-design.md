@@ -22,12 +22,14 @@ virar uma enxurrada que faça as pessoas ignorarem o aviso crítico.
 ## Regras (propostas por Claude, aceitas no desenho)
 
 - **"Ficha aberta"** = solicitação com desfecho `Em andamento` antes da alteração. A alteração que
-  finaliza (Concluída / Negado / Cancelada) também avisa; depois disso, mais nada. Reabertura
-  (RPC da 0004) avisa, como essencial (decisão de Claude: é rara e muda o estado da ficha).
+  finaliza (Concluída / Negado / Cancelada) também avisa; depois disso, mais nada — nem a
+  reabertura pela gestão (RPC `reabrir_solicitacao` da 0004), que só abre nova janela de 24 h para
+  correções e mantém o desfecho finalizado, nem as correções feitas nessa janela. Se uma correção
+  voltar o desfecho para `Em andamento`, isso avisa como essencial (evento `reaberta`; decisão de Claude).
 - **Um salvamento = um aviso.** Várias colunas alteradas no mesmo UPDATE viram uma notificação só
   (é um disparo do gatilho por linha).
 - **Evento essencial**: INSERT; `h_cham2` de nulo para preenchido (retorno); `iot` ou `vaga_zero`
-  passando a verdadeiro; desfecho saindo de `Em andamento`; reabertura.
+  passando a verdadeiro; desfecho saindo de `Em andamento`; desfecho voltando a `Em andamento`.
 - **Texto** (LGPD, aparece na tela bloqueada): número + o que mudou, **nunca** nome do paciente,
   HD, `destino_outro` nem qualquer *valor* de campo — só nomes amigáveis dos campos alterados.
   Ex.: "REM-20261215-03 · Prestador: chegada à UPA, viatura"; "REM-20261215-03 · Concluída".
@@ -61,7 +63,10 @@ virar uma enxurrada que faça as pessoas ignorarem o aviso crítico.
     `notificar_prestador()` com payload: id, recurso, destino_nome, iot, vaga_zero, desf novo,
     perfil autor, lista de campos alterados (exclui `editado_por_nome`, `campos_gestao`), evento
     (`nova` | `retorno` | `critica` | `finalizada` | `reaberta` | `alteracao`) e `essencial`.
-  - Ficha já finalizada antes da alteração (e não reaberta) não gera push.
+  - Ficha já finalizada antes da alteração não gera push (salvo desfecho voltando a `Em andamento`).
+  - Ordem de publicação sem risco: com a migration aplicada e a função ainda antiga, o prestador
+    segue avisado no INSERT e os UPDATEs são ignorados (o payload novo não traz `h_cham2`); a função
+    nova ignora payload sem `evento`.
 - **Edge Function `notificar-prestador`** (nome mantido para não mexer em Vault/secrets — decisão de
   Claude): monta título/corpo pelo evento e rótulos dos campos; busca inscrições cujo perfil (via
   `perfis`) ≠ autor e (`modo = 'todas'` ou evento essencial); manda `url` do painel do perfil.
