@@ -44,7 +44,7 @@ O frontend envia só os campos alterados e mostra a mensagem de erro do banco (j
 | `contador_diario` | `dia`, `n`: só o banco escreve (numeração). |
 | `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_ret`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. |
 | `historico` | Uma linha por campo alterado: `solicitacao_id`, `campo`, `valor_anterior`, `valor_novo`, `perfil`, `nome`, `em`. |
-| `push_inscricoes` | `endpoint`, `p256dh`, `auth`, `user_id`: um aparelho do prestador por linha. |
+| `push_inscricoes` | `endpoint`, `p256dh`, `auth`, `user_id`, `modo` (`todas`/`essencial`, padrão `todas`): um aparelho de qualquer perfil por linha. Sem INSERT direto: só pela RPC `registrar_push` (0007). |
 
 "Atendimento cancelado" é `desf = 'Cancelada'` (não existe coluna `cancel`). Toda data/hora é
 gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo.js`).
@@ -73,7 +73,7 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
 | Lista do painel (Acompanhamento e alertas) = só "Em andamento" + finalizadas nos últimos **35 dias** (`DIAS_PAINEL`), paginada de 1000 em 1000. O PostgREST corta respostas em 1000 linhas: carregar a tabela inteira truncaria os números em silêncio e pesaria no 4G do prestador | `src/data/useSolicitacoes.js` (`DIAS_PAINEL`), `api.buscarSolicitacoesDoPainel` |
 | Indicadores e Atrasos buscam a **competência inteira** no banco (paginado, `api.buscarSolicitacoesDoMes`) e sobrepõem as linhas do mesmo mês da lista do painel (tempo real; a mais nova prevalece) | `src/data/useSolicitacoesDoMes.js` (`mesclarDoMes`) |
-| Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`; função `notificar_prestador` atualizada na `0006`), `supabase/functions/notificar-prestador`, `src/data/push.js`, `public/sw.js` |
+| Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`), `0006` e `0007_push_todos_perfis.sql` (`modo`, RPC `registrar_push`, `push_evento`; função `notificar_prestador` reescrita), `supabase/functions/notificar-prestador` (`mensagem.ts`, `index.ts`), `src/data/push.js`, `src/ui/AtivarAlertas.jsx`, `public/sw.js` |
 | Proteção de rotas por perfil | `src/App.jsx` (`RotaProtegida`) — conveniência; a segurança real é a RLS |
 | Leitura do perfil: uma vez por usuário (não a cada renovação do token); falha de rede mantém o perfil e tenta de novo (1 s, 2 s… até 30 s) com aviso na tela; só "consulta ok e sem linha em `perfis`" mostra "Conta sem perfil" + Sair | `src/data/auth.jsx` (`AuthProvider`), `src/App.jsx` (`Carregando`, `SemPerfil`) |
 
@@ -114,13 +114,46 @@ Exemplo: `placa_apoio` (texto, preenchido pelo prestador).
 
 ## Push (resumo)
 
-O gatilho `notificar_prestador` (0005) roda após INSERT/UPDATE e só dispara quando a solicitação é nova ou
-`h_cham2` passou de vazio a preenchido. Lê a URL e o segredo do **Vault** (`notificar_prestador_url`,
-`notificar_prestador_secret`) e faz POST via `pg_net` (assíncrono, depois do commit). A Edge Function valida o
-header `x-webhook-secret`, lê as inscrições dos prestadores e envia o push (sem nome do paciente nem HD, para não
-aparecer na tela bloqueada). O destino mostrado é o nome do destino cadastrado, ou "Domicílio" (alta para casa) /
-"Outro destino": `destino_outro` **nunca** vai no payload, porque em "Alta para casa" ele é o endereço do paciente
-(0006; a função também não o usa). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
-Inscrições expiradas (404/410) são apagadas; o painel refaz a inscrição ao abrir. Resposta 403 **não** apaga a
-inscrição (apagar faria o painel recriá-la e o push morreria em silêncio): a função registra no log "push recusado
-(403) … provável VAPID divergente". Veja OPERACAO, "Notas sobre push".
+**Quem recebe e por quê.** UPA, prestador e gestão recebem push a cada alteração em solicitação em aberto, **menos o
+perfil que fez a alteração** (autor = `coalesce(meu_perfil(), 'sistema')`; autor `sistema`, ex.: job ou SQL manual, avisa os
+três). O gatilho `notificar_prestador` (nome mantido; 0005, reescrito na 0007) roda após INSERT/UPDATE e chama
+`push_evento(op, old, new)`, que classifica a alteração em SQL:
+
+| Evento | Quando | Essencial? |
+|---|---|---|
+| `nova` | solicitação criada | sim |
+| `retorno` | `h_cham2` passou de vazio a preenchido (prestador acionado para a volta) | sim |
+| `critica` | passou a ter IOT ou vaga zero | sim |
+| `finalizada` | `desf` saiu de "Em andamento" | sim |
+| `reaberta` | `desf` voltou a "Em andamento" | sim |
+| `alteracao` | qualquer outra mudança de coluna | não (discreta) |
+
+Colunas ignoradas na detecção: `editado_por_nome`, `campos_gestao`, `finalizado_em` (salvar o formulário sem mudar nada não
+notifica). Ficha já finalizada não notifica: a RPC `reabrir_solicitacao` da gestão só reabre a janela de correção de 24 h e
+mantém `desf`, então não há push, a menos que `desf` volte a "Em andamento" (evento `reaberta`).
+
+**Payload e LGPD.** O gatilho envia só `autor`, `evento`, `essencial`, `campos` (**nomes** das colunas alteradas, nunca
+valores) e `record` = `{id, recurso, destino_id, destino_nome, iot, vaga_zero, desf}`. Nome do paciente, HD, `destino_outro`
+(em "Alta para casa" é o endereço) e valor de campo algum **nunca** vão no push: a tela bloqueada não mostra dado de
+paciente. Alteração de nome/HD aparece como "paciente" / "hipótese diagnóstica", sem o valor. O destino mostrado é o nome
+cadastrado, ou "Domicílio"/"Outro destino".
+
+**Envio.** O gatilho lê a URL e o segredo do **Vault** (`notificar_prestador_url`, `notificar_prestador_secret`) e faz POST
+via `pg_net` (assíncrono, depois do commit). A Edge Function valida `x-webhook-secret`, monta os textos em `mensagem.ts`
+(função pura, testada em `tests/push-mensagem.test.js`) e envia às inscrições de perfis ≠ autor cujo `modo` aceita o evento
+(`todas` recebe tudo; `essencial` só os eventos essenciais). `ROTULO_CURTO` em `mensagem.ts` espelha `ROTULOS` de
+`src/lib/campos.js`: **mantenha os dois em sincronia** (campo novo = rótulo nos dois). A `url` do clique é `/<perfil>` e a
+urgência é alta nos essenciais. Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
+
+**Inscrição.** `registrar_push(p_endpoint, p_p256dh, p_auth, p_modo)` serve a qualquer perfil e **move** a linha para quem
+chamou (o mesmo celular entrando com outra conta não duplica nem fica preso à conta antiga). No frontend (`AtivarAlertas`):
+UPA e gestão têm "Ativar notificações" (só push); o prestador mantém "Ativar alertas" (som + push). Seletor "Todas as
+alterações" / "Só o essencial"; padrão gestão `essencial`, demais `todas`; escolha salva por perfil no aparelho
+(`localStorage`, chave `remocoes-push-modo-<perfil>`). O alarme sonoro (`useAlertaSonoro`) continua só do prestador.
+
+**Service worker (`public/sw.js`).** `alteracao` é discreta: sem `requireInteraction`, `renotify` nem vibração, com `tag` = id
+da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação.
+
+Inscrições expiradas (404/410) são apagadas. Resposta 403 **não** apaga a inscrição (apagar faria o painel recriá-la e o
+push morreria em silêncio): a função registra no log "push recusado (403) … provável VAPID divergente". Veja OPERACAO,
+"Notas sobre push".
