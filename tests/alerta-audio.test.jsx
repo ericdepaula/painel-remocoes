@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
 vi.mock('../src/data/push.js', () => ({
-  inscreverPush: vi.fn().mockResolvedValue('ok'), iosForaDoApp: () => false, situacaoPush: () => 'indisponivel',
+  inscreverPush: vi.fn().mockResolvedValue('ok'), iosForaDoApp: () => false, modoSalvo: () => 'todas', situacaoPush: () => 'indisponivel',
 }))
 
 function contexto(state) {
@@ -29,7 +29,7 @@ test.each([
 ])('estado %s: %s em qualquer lugar retoma o som', async (estado, evento) => {
   const resume = contexto(estado)
   const { default: AtivarAlertas } = await import('../src/ui/AtivarAlertas.jsx')
-  render(<AtivarAlertas />)
+  render(<AtivarAlertas perfil="prestador" />)
   expect(screen.getByRole('button', { name: 'Clique para ativar o som' })).toBeInTheDocument()
   fireEvent[evento](document.body)
   expect(resume).toHaveBeenCalled()

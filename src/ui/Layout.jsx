@@ -50,7 +50,7 @@ export default function Layout({ perfil }) {
           </div>
           <div className="perfil">
             <span className="perfil-nome">{ROTULO[perfil]}</span>
-            {ehPrestador && <AtivarAlertas onAtivado={() => setAtivo(true)} />}
+            <AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} />
             <button className="sair" onClick={sair}>Sair</button>
           </div>
         </div>

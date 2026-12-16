@@ -97,7 +97,7 @@ test('após recarregar, AudioContext suspenso: botão visível e pointerdown ret
   vi.resetModules()
   localStorage.setItem('remocoes-alertas', 'on')
   return import('../src/ui/AtivarAlertas.jsx').then(({ default: A }) => {
-    render(<A />)
+    render(<A perfil="prestador" />)
     expect(screen.getByRole('button', { name: 'Clique para ativar o som' })).toBeInTheDocument()
     fireEvent.pointerDown(document.body)
     expect(resume).toHaveBeenCalled()

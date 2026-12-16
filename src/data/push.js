@@ -1,7 +1,18 @@
-// Inscrição Web Push do prestador (spec 5.5): pede permissão, inscreve no PushManager com a chave
-// VAPID pública e grava a inscrição em push_inscricoes. Tudo protegido contra navegadores sem
+// Inscrição Web Push de qualquer perfil (spec 5.5 e notificações para todos): pede permissão,
+// inscreve no PushManager com a chave VAPID pública e registra a inscrição pela RPC registrar_push
+// (o banco usa o perfil de quem chama; o mesmo aparelho em outra conta passa para a nova conta),
+// junto com o modo escolhido: 'todas' (todas as alterações) ou 'essencial'. Tudo protegido contra navegadores sem
 // suporte (jsdom, iPhone fora do modo app): nesses casos só devolve 'indisponivel'.
 import { supabase } from './supabase.js'
+
+export const CHAVE_MODO = 'remocoes-push-modo'
+// Gestão começa só com o essencial (muito volume); UPA e prestador recebem tudo.
+export const modoPadrao = (perfil) => (perfil === 'gestao' ? 'essencial' : 'todas')
+// Modo guardado neste aparelho (a escolha vale por aparelho) ou o padrão do perfil.
+export function modoSalvo(perfil) {
+  const m = localStorage.getItem(CHAVE_MODO)
+  return m === 'todas' || m === 'essencial' ? m : modoPadrao(perfil)
+}
 
 // iPhone/iPad fora do modo app (tela de início): o Safari só entrega push a PWAs instalados.
 export function iosForaDoApp() {
@@ -42,9 +53,9 @@ function mesmaChave(sub, bytes) {
 
 // Pede permissão (dentro do clique: o Safari exige gesto) ou, com { silencioso: true }, só
 // prossegue se a permissão já foi concedida — usado para re-sincronizar ao abrir o painel.
-// Inscrição com chave VAPID diferente é cancelada e refeita. Grava em push_inscricoes.
+// Inscrição com chave VAPID diferente é cancelada e refeita. Registra via registrar_push e guarda o modo.
 // Devolve 'inscrito' | 'negado' | 'indisponivel' | 'pendente'; lança erro só se o push service/banco falhar.
-export async function inscreverPush({ silencioso = false } = {}) {
+export async function inscreverPush({ silencioso = false, modo = 'todas' } = {}) {
   const situacao = situacaoPush()
   if (situacao === 'indisponivel') return situacao
   if (silencioso && situacao !== 'concedido') return situacao
@@ -60,9 +71,9 @@ export async function inscreverPush({ silencioso = false } = {}) {
   }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave })
   const { endpoint, keys } = sub.toJSON()
-  // "on conflict do nothing": a mesma inscrição gravada de novo não gera erro (sem policy de update).
-  const { error } = await supabase.from('push_inscricoes')
-    .upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: 'endpoint', ignoreDuplicates: true })
+  const { error } = await supabase.rpc('registrar_push',
+    { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_modo: modo })
   if (error) throw error
+  localStorage.setItem(CHAVE_MODO, modo)
   return 'inscrito'
 }
