@@ -17,6 +17,7 @@ vi.mock('../src/ui/Formulario.jsx', () => ({
   default: ({ solicitacao, onSalvo }) => (
     <div>
       <p>{solicitacao ? `editando ${solicitacao.id}` : 'formulário novo'}</p>
+      <input aria-label="campo" />
       <button onClick={() => onSalvo?.({ id: 'REM-1' })}>Salvar</button>
       <button onClick={() => {}}>Salvar com erro</button>
     </div>
@@ -99,7 +100,18 @@ test('salvar pelo + volta ao Acompanhamento e avisa "REM-1 salva." por 4 s', () 
   expect(screen.getByRole('status')).toHaveTextContent('REM-1 salva.')
   expect(botaoNova()).toBeInTheDocument()
   act(() => { vi.advanceTimersByTime(4000) })
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+})
+
+test('aviso de salvo: a região role=status já existe antes do texto (leitor de tela anuncia)', () => {
+  simularTela(true)
+  render(<Layout perfil="upa" />)
+  const regiao = screen.getByRole('status')
+  expect(regiao).toBeEmptyDOMElement()
+  fireEvent.click(botaoNova())
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(screen.getByRole('status')).toBe(regiao)
+  expect(regiao).toHaveTextContent('REM-1 salva.')
 })
 
 test('erro ao salvar pelo +: continua no formulário', () => {
@@ -108,15 +120,42 @@ test('erro ao salvar pelo +: continua no formulário', () => {
   fireEvent.click(botaoNova())
   fireEvent.click(screen.getByRole('button', { name: 'Salvar com erro' }))
   expect(screen.getByText('formulário novo')).toBeInTheDocument()
-  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
 })
 
-test('computador → celular com Nova solicitação ativa: cai no Acompanhamento', () => {
+test('computador → celular com Nova solicitação ativa: o formulário continua, com o que foi digitado', () => {
   const mudar = simularTela(false)
   render(<Layout perfil="gestao" />)
-  expect(aba('Nova solicitação')).toHaveAttribute('aria-selected', 'true')
+  fireEvent.change(screen.getByLabelText('campo'), { target: { value: 'digitado' } })
   mudar(true)
   expect(aba('Nova solicitação')).toBeNull()
+  expect(screen.getByLabelText('campo')).toHaveValue('digitado')
+  expect(screen.getByRole('button', { name: '← Voltar à lista' })).toBeInTheDocument()
+  expect(botaoNova()).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '← Voltar à lista' }))
   expect(aba('Acompanhamento')).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
+})
+
+test('girar o celular (vira computador) com o formulário do + aberto: mantém o que foi digitado, nos dois sentidos', () => {
+  const mudar = simularTela(true)
+  render(<Layout perfil="upa" />)
+  fireEvent.click(botaoNova())
+  fireEvent.change(screen.getByLabelText('campo'), { target: { value: 'digitado' } })
+  mudar(false)
+  expect(aba('Nova solicitação')).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByLabelText('campo')).toHaveValue('digitado')
+  mudar(true)
+  expect(screen.getByLabelText('campo')).toHaveValue('digitado')
+})
+
+test('depois de sair do formulário, voltar ao celular não reabre um formulário vazio', () => {
+  const mudar = simularTela(true)
+  render(<Layout perfil="upa" />)
+  fireEvent.click(botaoNova())
+  mudar(false)
+  fireEvent.click(aba('Acompanhamento'))
+  mudar(true)
+  expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
+  expect(botaoNova()).toBeInTheDocument()
 })

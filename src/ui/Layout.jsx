@@ -30,10 +30,13 @@ export default function Layout({ perfil }) {
   const criaNova = ABAS_POR_PERFIL[perfil].includes(NOVA)
   const comBotao = celular && criaNova // celular: "Nova solicitação" vira o botão "+"
   const abas = comBotao ? ABAS_POR_PERFIL[perfil].filter((a) => a !== NOVA) : ABAS_POR_PERFIL[perfil]
+  // `escolhida` pode ser "Nova solicitação" nas duas larguras: no computador é a aba; no celular é o
+  // formulário aberto pelo "+". Assim, girar o aparelho com o formulário aberto não perde o que foi
+  // digitado (o Formulario fica na mesma posição da árvore, com a mesma key, nos dois modos).
   const [escolhida, setAtiva] = useState(abas[0])
-  // Aba que não existe nesta largura (ex.: girou para retrato com "Nova solicitação" ativa) -> a primeira.
+  const novaAberta = criaNova && escolhida === NOVA
+  // Aba destacada: no celular a "Nova solicitação" não é aba -> a primeira (Acompanhamento).
   const ativa = abas.includes(escolhida) ? escolhida : abas[0]
-  const [criando, setCriando] = useState(false) // formulário novo aberto pelo "+"
   const [salvo, setSalvo] = useState(null) // "<id> salva." depois de salvar pelo "+"
   useEffect(() => {
     if (!salvo) return undefined
@@ -58,11 +61,10 @@ export default function Layout({ perfil }) {
   }, [lista])
   const props = { perfil, config, destinos, onSalvo: setAberta }
   const novaPeloBotao = (linha) => {
-    setCriando(false)
     setAtiva('Acompanhamento')
     setSalvo(`${linha?.id ?? 'Solicitação'} salva.`)
   }
-  const abrirNova = () => { setAberta(null); setSalvo(null); setCriando(true) }
+  const abrirNova = () => { setAberta(null); setSalvo(null); setAtiva(NOVA) }
   return (
     <>
       <header className="topo">
@@ -82,26 +84,27 @@ export default function Layout({ perfil }) {
             {abas.map((a) => (
               <button key={a} role="tab" aria-selected={a === ativa}
                 ref={a === ativa ? (el) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) : undefined}
-                onClick={() => { setAtiva(a); setAberta(null); setCriando(false) }}>{a}</button>
+                onClick={() => { setAtiva(a); setAberta(null) }}>{a}</button>
             ))}
           </div>
         </nav>
       </header>
       <main className={comBotao ? 'wrap com-fab' : 'wrap'}>
-        {salvo && !aberta && !(comBotao && criando) && <p role="status" className="salvo">{salvo}</p>}
+        {/* Região de aviso sempre presente no celular: leitores de tela anunciam a MUDANÇA do texto. */}
+        {comBotao && <p role="status" className="salvo">{salvo}</p>}
         {aberta ? (
           <>
             <button className="voltar" onClick={() => setAberta(null)}>← Voltar à lista</button>
             <Formulario key={aberta.id} solicitacao={aberta} {...props} />
           </>
-        ) : comBotao && criando ? (
+        ) : novaAberta ? (
           <>
-            <button className="voltar" onClick={() => setCriando(false)}>← Voltar à lista</button>
-            <Formulario key="nova" solicitacao={null} {...props} onSalvo={novaPeloBotao} />
+            {comBotao && <button className="voltar" onClick={() => setAtiva('Acompanhamento')}>← Voltar à lista</button>}
+            <Formulario key="nova" solicitacao={null} {...props} onSalvo={comBotao ? novaPeloBotao : setAberta} />
           </>
-        ) : ativa === NOVA ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
+        ) : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
       </main>
-      {comBotao && !aberta && !criando && (
+      {comBotao && !aberta && !novaAberta && (
         <button className="fab" aria-label="Nova solicitação" onClick={abrirNova}>
           <span aria-hidden="true">+</span>
         </button>
