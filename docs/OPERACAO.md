@@ -14,7 +14,7 @@ São 3 contas compartilhadas, uma por perfil (e-mails de função, ex.: `upa@...
 |---|---|---|
 | `upa` | tudo | criar solicitações; editar campos da UPA e o desfecho |
 | `prestador` | tudo | confirmar recebimento ("Recebido"); editar campos do prestador e o desfecho; recebe push (todas as alterações ou só o essencial) |
-| `gestao` | tudo | criar; editar campos da UPA e (se ligado) do prestador; reabrir solicitação; fechar/reabrir competência; administração |
+| `gestao` | tudo | criar; editar campos da UPA e (se ligado) do prestador; reabrir solicitação; fechar/reabrir competência; administração; recebe push (padrão: só o essencial) |
 
 Cada pessoa informa o **"Seu nome"** na tela ao gravar; é ele que aparece no histórico.
 
