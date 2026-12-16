@@ -88,8 +88,17 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   `public.push_inscricoes` no SQL Editor (inscrições expiradas, 404/410, já são apagadas sozinhas).
 - Se a extensão `pg_net` for reinstalada ou os privilégios do schema `net` forem alterados, o dono do gatilho (`postgres`) precisa
   continuar podendo executar `net.http_post`. Falhas aparecem como WARNING no log do Postgres e **não** impedem a gravação.
-- O aparelho do prestador precisa ter aceitado a permissão de notificações (botão "Ativar alertas" na tela do prestador). No iPhone o
+- Todos os perfis recebem push, exceto o que fez a alteração. O aparelho precisa ter aceitado a permissão de notificações: botão
+  "Ativar alertas" (som + push) na tela do prestador e "Ativar notificações" (só push) na UPA e na gestão. O seletor "Todas as
+  alterações" / "Só o essencial" é por aparelho (padrão: gestão só o essencial; UPA e prestador todas). Se um perfil não recebe,
+  confira se a inscrição dele existe e o `modo`: `select user_id, modo from public.push_inscricoes;`. No iPhone o
   push só funciona com o painel instalado na tela de início.
+- O push nunca leva dado de paciente (nem nome, HD, destino "outro" ou valores): só tipo de evento, número da solicitação, destino
+  cadastrado e nomes de campos alterados.
+- **Ordem de publicação:** a função `notificar-prestador`, a migration 0007 e o frontend (Cloudflare) devem sair **juntos**, na ordem
+  função → migration → frontend. Aplicar a 0007 antes da função nova é inofensivo (a função antiga ainda avisa o prestador no INSERT
+  e ignora UPDATEs). Mas a 0007 revoga o INSERT direto em `push_inscricoes`: o frontend antigo, ainda no ar, **não consegue mais
+  inscrever aparelhos** (a ativação falha) até o frontend novo ser publicado. Evite deixar a migration aplicada sem o deploy do site.
 
 ## Publicar em produção
 
@@ -154,7 +163,7 @@ insert into public.perfis (user_id, perfil) values
 
 ### 5. Roteiro de teste manual
 
-Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel e ative os alertas). Cada item deve acontecer:
+Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel e ative os alertas). Cada item deve acontecer (notificações entre perfis: item 11):
 
 1. UPA cria solicitação comum -> aparece no celular em menos de 5 s, com som, título "(1) Remoções" e notificação push.
 2. Sem confirmar por 5 min -> linha vermelha na UPA com "Acione o prestador por telefone".
@@ -168,6 +177,18 @@ Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel 
 9. (Pule se ainda não houver mês encerrado.) Fechar a competência -> editar solicitação do mês é recusado; reabrir com motivo libera. (Só fecha mês encerrado: para testar,
    use um mês passado ou aguarde a virada; **solicitações de teste em produção** exigem a limpeza da seção "Apagar solicitações".)
 10. Abrir `/gestao` logado como prestador -> volta para `/prestador`. Acessar o site sem login -> tela de login.
+11. Notificações entre perfis (dois celulares com perfis diferentes, ex.: UPA e prestador; depois gestão; notificações ativadas em cada um):
+    - UPA cria solicitação -> o prestador recebe "nova" (vibra, exige interação); a UPA, autora, **não** recebe.
+    - Prestador clica Recebido -> UPA recebe "Confirmação de recebimento" (modo todas); o prestador não.
+    - Prestador edita um campo (ex.: viatura) -> UPA recebe aviso **discreto** (sem vibrar nem exigir interação); um segundo
+      aviso da mesma solicitação **substitui** o anterior.
+    - Gestão em "Só o essencial": não recebe o aviso discreto, mas recebe nova, retorno, crítica, finalizada e reaberta.
+      Trocar para "Todas as alterações" e repetir: passa a receber.
+    - Salvar o formulário sem mudar nada -> nenhum push. Finalizar o desfecho -> "finalizada" (essencial) para os outros perfis.
+    - Gestão reabre uma ficha finalizada (janela de correção de 24 h) e a UPA corrige -> nenhum push.
+    - LGPD: com a tela bloqueada, nenhum aviso mostra nome do paciente, HD, endereço ou valor de campo; alterar o nome do paciente
+      aparece só como "paciente".
+    - Mesmo celular entra com outra conta -> o aviso passa a chegar para a conta nova, sem duplicar.
 
 Ao final, remova as solicitações de teste (seção "Apagar solicitações").
 

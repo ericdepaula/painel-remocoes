@@ -38,7 +38,10 @@ são escolhas feitas sem consulta e melhorias pequenas que ficaram para depois.
 **Notificações**
 - Sem as chaves VAPID a função responde erro 500 genérico.
 - Clique na notificação foca a primeira aba aberta.
-- Sair do sistema não cancela a inscrição de push do aparelho.
+- Sair do sistema não cancela a inscrição de push do aparelho (ela só muda de dono quando outra conta ativa as notificações no mesmo celular).
+- `ROTULO_CURTO` (`supabase/functions/notificar-prestador/mensagem.ts`) é cópia manual de `ROTULOS` (`src/lib/campos.js`): campo novo exige atualizar os dois.
+- O modo de notificação fica só no aparelho (`localStorage`) e na linha de `push_inscricoes`; não há tela para ver ou forçar o modo de outros aparelhos.
+- Três testes pgTAP já falhavam antes desta mudança (`test_config_padrao`, `test_gestao_marca_campos_gestao`, `test_historico_ignora_nome_e_campos_gestao`): o banco de dev está com `gestao_edita_prestador=false` e esses testes assumem `true`. Não têm relação com o push; religar a configuração no dev (ou ajustar os testes) resolve.
 
 **Scripts**
 - `--env=arquivo` (com `=`) é ignorado e cai no `.env` de dev; use `--env arquivo`.
