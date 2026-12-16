@@ -42,6 +42,7 @@ describe('service worker: push', () => {
     expect(opcoes.tag).toBe('sol-1')
     expect(opcoes.requireInteraction).toBe(false)
     expect(opcoes.renotify).toBe(false)
+    expect(opcoes.silent).toBe(true)
     expect(opcoes).not.toHaveProperty('vibrate')
   })
 
@@ -49,6 +50,7 @@ describe('service worker: push', () => {
     const { opcoes } = await dispararPush({ title: 'Nova', body: 'x', tag: 'sol-2', url: '/prestador' })
     expect(opcoes.requireInteraction).toBe(true)
     expect(opcoes.renotify).toBe(true)
+    expect(opcoes.silent).toBeFalsy()
     expect(opcoes.vibrate).toEqual([300, 100, 300, 100, 300])
   })
 

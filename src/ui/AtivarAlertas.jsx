@@ -21,7 +21,7 @@ export const alertasAtivos = () => localStorage.getItem(CHAVE_ALERTAS) === 'on'
 export default function AtivarAlertas({ perfil, onAtivado }) {
   const prestador = perfil === 'prestador'
   const [on, setOn] = useState(alertasAtivos)
-  const [estado, setEstado] = useState(() => getAudioContext()?.state ?? 'sem-audio')
+  const [estado, setEstado] = useState(() => (prestador ? getAudioContext()?.state : null) ?? 'sem-audio')
   const [iphone] = useState(iosForaDoApp)
   // Resultado do push mostrado ao usuário: só 'negado' e 'indisponivel' geram aviso.
   const [push, setPush] = useState(() => (situacaoPush() === 'negado' ? 'negado' : null))
@@ -41,8 +41,9 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
 
   // Som só do prestador: nos outros perfis não mexe no áudio.
   useEffect(() => {
+    if (!prestador) return undefined
     const ctx = getAudioContext()
-    if (!prestador || !ctx) return undefined
+    if (!ctx) return undefined
     const sync = () => setEstado(ctx.state)
     const retomar = () => { if (audioParado(ctx.state)) Promise.resolve(ctx.resume()).then(sync, () => {}) }
     const gestos = ['pointerdown', 'touchend', 'click', 'keydown']
@@ -55,7 +56,8 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
     }
   }, [prestador])
 
-  // Push depois do som: chamado ainda dentro do clique (exigência do Safari), sem await.
+  // Inscrição no push (depois do som, no prestador; sozinha na UPA e na gestão): chamada ainda dentro do clique
+  // (exigência do Safari), sem await.
   const inscrever = () => {
     try {
       inscreverPush({ modo, perfil }).then((r) => {
@@ -69,7 +71,7 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
   const ativar = () => {
     localStorage.setItem(CHAVE_ALERTAS, 'on')
     setOn(true)
-    const ctx = getAudioContext()
+    const ctx = prestador ? getAudioContext() : null
     if (ctx) Promise.resolve(ctx.resume()).then(() => setEstado(ctx.state), () => {})
     onAtivado?.()
     inscrever()

@@ -248,3 +248,13 @@ test('celular compartilhado: modo salvo da gestão não vale para o prestador', 
   expect(rpc).toHaveBeenCalledWith('registrar_push', REG('todas'))
   expect(screen.getByRole('combobox', { name: 'Notificações' })).toHaveValue('todas')
 })
+
+test.each(['upa', 'gestao'])('%s nunca cria AudioContext (ativação só de push, sem som)', async (perfil) => {
+  const criar = vi.fn()
+  vi.stubGlobal('AudioContext', function AudioContext() { criar() })
+  simularPush({ estado: 'granted' })
+  await act(async () => { render(<AtivarAlertas perfil={perfil} />) })
+  expect(screen.getByRole('combobox', { name: 'Notificações' })).toBeInTheDocument()
+  expect(criar).not.toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
