@@ -1,7 +1,7 @@
 # Painel de Remoções – UPA Zona Noroeste
 
 Sistema web (PWA) em que a **UPA** abre solicitações de remoção, o **prestador** (empresa de
-ambulâncias) as recebe em tempo real — com som e notificação no celular (UPA e gestão também recebem avisos de alteração) — e registra a execução,
+ambulâncias) as recebe em tempo real — com som e notificação no celular (UPA e gestão também recebem avisos; a gestão, por padrão, só os essenciais) — e registra a execução,
 e a **gestão** acompanha, mede (franquia, atrasos, indicadores) e fecha a competência mensal.
 Toda alteração fica no histórico. Documento de projeto: `docs/superpowers/specs/2026-12-14-painel-remocoes-design.md`.
 
@@ -65,7 +65,7 @@ Em uma rede aberta, a alternativa equivalente é `npx supabase link --project-re
 src/lib/        regras puras em JS (campos, alertas, trajetos/franquia, indicadores, CSV, tempo, form)
 src/data/       acesso ao Supabase: cliente, login, carga + realtime, gravações/RPCs, push
 src/ui/         telas React (Login, Formulario, Painel, Indicadores, Atrasos, Administracao...)
-supabase/migrations/   0001 esquema · 0002 permissões · 0003 histórico · 0004 regras/RPCs · 0005 push · 0007 push para todos os perfis
+supabase/migrations/   0001 esquema · 0002 permissões · 0003 histórico · 0004 regras/RPCs · 0005 push · 0006 ajustes da revisão final · 0007 push para todos os perfis
 supabase/tests/        testes pgTAP das migrations
 supabase/seed.sql      dados de teste (SÓ desenvolvimento)
 supabase/functions/notificar-prestador/   Edge Function que envia o Web Push (`mensagem.ts` monta os textos)

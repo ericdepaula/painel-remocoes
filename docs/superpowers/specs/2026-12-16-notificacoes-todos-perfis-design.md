@@ -64,9 +64,11 @@ virar uma enxurrada que faça as pessoas ignorarem o aviso crítico.
     perfil autor, lista de campos alterados (exclui `editado_por_nome`, `campos_gestao`), evento
     (`nova` | `retorno` | `critica` | `finalizada` | `reaberta` | `alteracao`) e `essencial`.
   - Ficha já finalizada antes da alteração não gera push (salvo desfecho voltando a `Em andamento`).
-  - Ordem de publicação sem risco: com a migration aplicada e a função ainda antiga, o prestador
-    segue avisado no INSERT e os UPDATEs são ignorados (o payload novo não traz `h_cham2`); a função
-    nova ignora payload sem `evento`.
+  - Ordem de publicação (migration → função → frontend, na mesma sessão, sem sobreposição longa): NÃO é
+    sem risco. Com a migration aplicada e a função ainda antiga, só o INSERT chega ao prestador (retornos
+    se perdem: o payload novo não traz `h_cham2`) e o frontend antigo não inscreve aparelhos. Função nova
+    antes da migration derruba todos os avisos (a função ignora payload sem `evento`); frontend novo antes
+    da migration falha (RPC inexistente).
 - **Edge Function `notificar-prestador`** (nome mantido para não mexer em Vault/secrets — decisão de
   Claude): monta título/corpo pelo evento e rótulos dos campos; busca inscrições cujo perfil (via
   `perfis`) ≠ autor e (`modo = 'todas'` ou evento essencial); manda `url` do painel do perfil.

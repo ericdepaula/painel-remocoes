@@ -95,10 +95,19 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   push só funciona com o painel instalado na tela de início.
 - O push nunca leva dado de paciente (nem nome, HD, destino "outro" ou valores): só tipo de evento, número da solicitação, destino
   cadastrado e nomes de campos alterados.
-- **Ordem de publicação:** a função `notificar-prestador`, a migration 0007 e o frontend (Cloudflare) devem sair **juntos**, na ordem
-  função → migration → frontend. Aplicar a 0007 antes da função nova é inofensivo (a função antiga ainda avisa o prestador no INSERT
-  e ignora UPDATEs). Mas a 0007 revoga o INSERT direto em `push_inscricoes`: o frontend antigo, ainda no ar, **não consegue mais
-  inscrever aparelhos** (a ativação falha) até o frontend novo ser publicado. Evite deixar a migration aplicada sem o deploy do site.
+- **Ordem de publicação:** migration 0007 → função `notificar-prestador` → frontend (Cloudflare), **na mesma sessão, um logo após o
+  outro**. A migration vem primeiro porque a função nova e o frontend novo dependem dela. Lacunas, ditas com honestidade:
+  - Depois da migration e **antes** da função nova, os avisos de **retorno** ao prestador se perdem (a função antiga espera
+    `h_cham2`, que o payload novo não traz; só o INSERT chega ao prestador), e o frontend antigo, ainda no ar, **não consegue
+    inscrever aparelhos** (o INSERT direto em `push_inscricoes` foi revogado).
+  - Publicar a função nova **antes** da migration derruba todos os avisos (o payload antigo não traz `evento`, que a função nova
+    exige; ela o ignora).
+  - Publicar o frontend novo antes da migration falha ao ativar notificações (a RPC de inscrição ainda não existe).
+  - O deploy da função deve levar a pasta inteira `supabase/functions/notificar-prestador/` (`index.ts` **e** `mensagem.ts`), com
+    `npx supabase functions deploy notificar-prestador --no-verify-jwt`.
+  - **Teste de fumaça após o deploy:** crie uma solicitação (INSERT) e edite um campo dela (UPDATE); confira em `net._http_response`
+    (`select id, status_code, content from net._http_response order by id desc limit 5;`) e nos logs da função
+    (Dashboard > Edge Functions > notificar-prestador > Logs) que as duas chamadas responderam 200 e que o push saiu.
 
 ## Publicar em produção
 
@@ -179,8 +188,9 @@ Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel 
 10. Abrir `/gestao` logado como prestador -> volta para `/prestador`. Acessar o site sem login -> tela de login.
 11. Notificações entre perfis (dois celulares com perfis diferentes, ex.: UPA e prestador; depois gestão; notificações ativadas em cada um):
     - UPA cria solicitação -> o prestador recebe "nova" (vibra, exige interação); a UPA, autora, **não** recebe.
-    - Prestador clica Recebido -> UPA recebe "Confirmação de recebimento" (modo todas); o prestador não.
-    - Prestador edita um campo (ex.: viatura) -> UPA recebe aviso **discreto** (sem vibrar nem exigir interação); um segundo
+    - Prestador clica Recebido -> UPA recebe um aviso **discreto** (silencioso) com título "Alteração – Prestador" e corpo
+      "REM-… · confirmação de recebimento" (modo todas); o prestador não.
+    - Prestador edita um campo (ex.: viatura) -> UPA recebe aviso **discreto** (chega em silêncio: sem som, sem vibrar e sem exigir interação); um segundo
       aviso da mesma solicitação **substitui** o anterior.
     - Gestão em "Só o essencial": não recebe o aviso discreto, mas recebe nova, retorno, crítica, finalizada e reaberta.
       Trocar para "Todas as alterações" e repetir: passa a receber.

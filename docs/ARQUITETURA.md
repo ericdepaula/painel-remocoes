@@ -151,7 +151,7 @@ UPA e gestão têm "Ativar notificações" (só push); o prestador mantém "Ativ
 alterações" / "Só o essencial"; padrão gestão `essencial`, demais `todas`; escolha salva por perfil no aparelho
 (`localStorage`, chave `remocoes-push-modo-<perfil>`). O alarme sonoro (`useAlertaSonoro`) continua só do prestador.
 
-**Service worker (`public/sw.js`).** `alteracao` é discreta: sem `requireInteraction`, `renotify` nem vibração, com `tag` = id
+**Service worker (`public/sw.js`).** `alteracao` é discreta: silenciosa (`silent: true`), sem `requireInteraction`, `renotify` nem vibração, com `tag` = id
 da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação.
 
 Inscrições expiradas (404/410) são apagadas. Resposta 403 **não** apaga a inscrição (apagar faria o painel recriá-la e o

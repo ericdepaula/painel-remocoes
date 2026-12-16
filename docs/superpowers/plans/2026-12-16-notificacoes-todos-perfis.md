@@ -63,7 +63,7 @@ Regra de `push_evento` (em ordem):
 - [ ] **Step 2: Ajustar `05_push.sql`**: remover `test_push_insercao_por_perfil` e `test_push_deve_notificar`; em `test_push_gatilho_enfileira` trocar as expectativas que a 0007 mudou ("UPDATE sem h_cham2 não enfileira" passa a enfileirar; sem `old_record`) — manter as checagens de header, URL do Vault e ausência de dados do paciente; atualizar o cabeçalho do arquivo.
 - [ ] **Step 3: Rodar `npm run db:test`** — Esperado: falha nos testes da 07 (função/coluna inexistentes).
 - [ ] **Step 4: Escrever a migration 0007**: coluna `modo`; `drop policy push_inscricoes_inserir` e `revoke insert on push_inscricoes from authenticated`; `registrar_push`; `push_evento`; `create or replace function public.notificar_prestador()` (mesmo cálculo de `destino_nome` da 0006, mesmo tratamento de Vault ausente/exceções → WARNING) usando `push_evento(tg_op, case when tg_op='UPDATE' then to_jsonb(old) end, to_jsonb(new))`; `drop function public.push_deve_notificar(text, timestamptz, timestamptz)`. Cabeçalho explicando o porquê de cada item.
-- [ ] **Step 5: Aplicar e testar no dev**: `npm run db:push` e `npm run db:test` — Esperado: todos `ok`, nenhum `not ok`. (O projeto de dev é o mesmo do site publicado. Aplicar antes da função nova é inofensivo: a função antiga continua avisando o prestador no INSERT e ignora os UPDATEs, porque o payload novo não traz `h_cham2`.)
+- [ ] **Step 5: Aplicar e testar no dev**: `npm run db:push` e `npm run db:test` — Esperado: todos `ok`, nenhum `not ok`. (O projeto de dev é o mesmo do site publicado. Aplicar antes da função nova NÃO é inofensivo: até a função nova subir, os avisos de retorno ao prestador se perdem (a função antiga espera `h_cham2`; só o INSERT chega) e o frontend antigo não consegue inscrever aparelhos. Por isso migration → função → frontend, em sequência, na mesma sessão.)
 - [ ] **Step 6: Commit** dos 3 arquivos: `feat(push): classifica alterações e libera inscrição a todos os perfis (0007)`.
 
 ### Task 2: Edge Function — texto e destinatários por perfil
@@ -138,6 +138,6 @@ Textos (`recurso curto` = parte antes de `' – '`; `destino` = `destino_nome` o
 **Files:**
 - Modify: `docs/ARQUITETURA.md`, `docs/OPERACAO.md`, `docs/PENDENCIAS.md`, `README.md` (se citar push só do prestador)
 
-- [ ] **Step 1: Atualizar docs**: fluxo novo (eventos, modos, autor não avisado, LGPD), ordem de publicação (função → migration → frontend), e o teste manual (dois celulares de perfis diferentes).
+- [ ] **Step 1: Atualizar docs**: fluxo novo (eventos, modos, autor não avisado, LGPD), ordem de publicação (migration → função → frontend, na mesma sessão, com as lacunas descritas), e o teste manual (dois celulares de perfis diferentes).
 - [ ] **Step 2: Commit**: `docs: notificações para todos os perfis`.
-- [ ] **Step 3 (só com o consentimento do usuário): publicar** — redeploy da função `notificar-prestador` (mesmo procedimento da cópia temporária com `--workdir`, `--no-verify-jwt`) e `git push origin painel-remocoes:main` (deploy da Cloudflare).
+- [ ] **Step 3 (só com o consentimento do usuário): publicar** — redeploy da função `notificar-prestador` (pasta inteira: `index.ts` + `mensagem.ts`; mesmo procedimento da cópia temporária com `--workdir`, `--no-verify-jwt`), logo após a migration e antes do frontend; depois, teste de fumaça (um INSERT e um UPDATE: `net._http_response` e logs da função) e `git push origin painel-remocoes:main` (deploy da Cloudflare).
