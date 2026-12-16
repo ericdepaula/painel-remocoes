@@ -1,5 +1,8 @@
 // Cabeçalho + abas por perfil (identidade InSaúde; no celular as abas rolam na horizontal e a ativa fica visível).
 // Mantém a solicitação aberta para edição (`aberta`), sincronizada com o tempo real.
+// No celular (useCelular), UPA e gestão abrem no Acompanhamento: a aba "Nova solicitação" vira o
+// botão "+" no canto inferior direito, e salvar uma nova solicitação volta à lista com o aviso
+// "<id> salva.". No computador as abas são as de ABAS_POR_PERFIL, como sempre.
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
 import { useAuth } from '../data/auth.jsx'
@@ -11,6 +14,7 @@ import Atrasos from './Atrasos.jsx'
 import Administracao from './Administracao.jsx'
 import AtivarAlertas, { alertasAtivos } from './AtivarAlertas.jsx'
 import { useAlertaSonoro } from './useAlertaSonoro.js'
+import { useCelular } from './useCelular.js'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
@@ -18,11 +22,24 @@ export const ABAS_POR_PERFIL = {
   gestao: ['Nova solicitação', 'Acompanhamento', 'Indicadores', 'Atrasos', 'Administração'],
 }
 const ROTULO = { upa: 'Profissional da UPA', prestador: 'Prestador de remoção', gestao: 'Gestão' }
+const NOVA = 'Nova solicitação'
 
 export default function Layout({ perfil }) {
   const { sair } = useAuth()
-  const abas = ABAS_POR_PERFIL[perfil]
-  const [ativa, setAtiva] = useState(abas[0])
+  const celular = useCelular()
+  const criaNova = ABAS_POR_PERFIL[perfil].includes(NOVA)
+  const comBotao = celular && criaNova // celular: "Nova solicitação" vira o botão "+"
+  const abas = comBotao ? ABAS_POR_PERFIL[perfil].filter((a) => a !== NOVA) : ABAS_POR_PERFIL[perfil]
+  const [escolhida, setAtiva] = useState(abas[0])
+  // Aba que não existe nesta largura (ex.: girou para retrato com "Nova solicitação" ativa) -> a primeira.
+  const ativa = abas.includes(escolhida) ? escolhida : abas[0]
+  const [criando, setCriando] = useState(false) // formulário novo aberto pelo "+"
+  const [salvo, setSalvo] = useState(null) // "<id> salva." depois de salvar pelo "+"
+  useEffect(() => {
+    if (!salvo) return undefined
+    const id = setTimeout(() => setSalvo(null), 4000)
+    return () => clearTimeout(id)
+  }, [salvo])
   const { lista, config, destinos, recarregar } = useSolicitacoes()
   const [aberta, setAberta] = useState(null) // o Painel chama setAberta(linha) ao clicar numa linha
   const [ativo, setAtivo] = useState(alertasAtivos)
@@ -40,6 +57,12 @@ export default function Layout({ perfil }) {
     setAberta((a) => (a ? lista.find((r) => r.id === a.id) ?? a : a))
   }, [lista])
   const props = { perfil, config, destinos, onSalvo: setAberta }
+  const novaPeloBotao = (linha) => {
+    setCriando(false)
+    setAtiva('Acompanhamento')
+    setSalvo(`${linha?.id ?? 'Solicitação'} salva.`)
+  }
+  const abrirNova = () => { setAberta(null); setSalvo(null); setCriando(true) }
   return (
     <>
       <header className="topo">
@@ -59,19 +82,30 @@ export default function Layout({ perfil }) {
             {abas.map((a) => (
               <button key={a} role="tab" aria-selected={a === ativa}
                 ref={a === ativa ? (el) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) : undefined}
-                onClick={() => { setAtiva(a); setAberta(null) }}>{a}</button>
+                onClick={() => { setAtiva(a); setAberta(null); setCriando(false) }}>{a}</button>
             ))}
           </div>
         </nav>
       </header>
-      <main className="wrap">
+      <main className={comBotao ? 'wrap com-fab' : 'wrap'}>
+        {salvo && !aberta && !(comBotao && criando) && <p role="status" className="salvo">{salvo}</p>}
         {aberta ? (
           <>
             <button className="voltar" onClick={() => setAberta(null)}>← Voltar à lista</button>
             <Formulario key={aberta.id} solicitacao={aberta} {...props} />
           </>
-        ) : ativa === 'Nova solicitação' ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
+        ) : comBotao && criando ? (
+          <>
+            <button className="voltar" onClick={() => setCriando(false)}>← Voltar à lista</button>
+            <Formulario key="nova" solicitacao={null} {...props} onSalvo={novaPeloBotao} />
+          </>
+        ) : ativa === NOVA ? <Formulario key="nova" solicitacao={null} {...props} /> : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
       </main>
+      {comBotao && !aberta && !criando && (
+        <button className="fab" aria-label="Nova solicitação" onClick={abrirNova}>
+          <span aria-hidden="true">+</span>
+        </button>
+      )}
     </>
   )
 }
