@@ -5,12 +5,14 @@
 // suporte (jsdom, iPhone fora do modo app): nesses casos só devolve 'indisponivel'.
 import { supabase } from './supabase.js'
 
+// Prefixo da chave do modo; o modo é guardado por perfil (celular compartilhado entre contas).
 export const CHAVE_MODO = 'remocoes-push-modo'
+const chaveModo = (perfil) => `${CHAVE_MODO}-${perfil}`
 // Gestão começa só com o essencial (muito volume); UPA e prestador recebem tudo.
 export const modoPadrao = (perfil) => (perfil === 'gestao' ? 'essencial' : 'todas')
 // Modo guardado neste aparelho (a escolha vale por aparelho) ou o padrão do perfil.
 export function modoSalvo(perfil) {
-  const m = localStorage.getItem(CHAVE_MODO)
+  const m = localStorage.getItem(chaveModo(perfil))
   return m === 'todas' || m === 'essencial' ? m : modoPadrao(perfil)
 }
 
@@ -55,7 +57,7 @@ function mesmaChave(sub, bytes) {
 // prossegue se a permissão já foi concedida — usado para re-sincronizar ao abrir o painel.
 // Inscrição com chave VAPID diferente é cancelada e refeita. Registra via registrar_push e guarda o modo.
 // Devolve 'inscrito' | 'negado' | 'indisponivel' | 'pendente'; lança erro só se o push service/banco falhar.
-export async function inscreverPush({ silencioso = false, modo = 'todas' } = {}) {
+export async function inscreverPush({ silencioso = false, modo = 'todas', perfil } = {}) {
   const situacao = situacaoPush()
   if (situacao === 'indisponivel') return situacao
   if (silencioso && situacao !== 'concedido') return situacao
@@ -74,6 +76,6 @@ export async function inscreverPush({ silencioso = false, modo = 'todas' } = {})
   const { error } = await supabase.rpc('registrar_push',
     { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_modo: modo })
   if (error) throw error
-  localStorage.setItem(CHAVE_MODO, modo)
+  if (perfil) localStorage.setItem(chaveModo(perfil), modo)
   return 'inscrito'
 }

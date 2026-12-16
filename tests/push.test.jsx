@@ -189,10 +189,10 @@ test('trocar o seletor re-inscreve com o novo modo e o guarda no aparelho', asyn
   rpc.mockClear()
   await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Notificações' }), { target: { value: 'todas' } }) })
   expect(rpc).toHaveBeenCalledWith('registrar_push', REG('todas'))
-  expect(localStorage.getItem('remocoes-push-modo')).toBe('todas')
+  expect(localStorage.getItem('remocoes-push-modo-gestao')).toBe('todas')
   await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Notificações' }), { target: { value: 'essencial' } }) })
   expect(rpc).toHaveBeenLastCalledWith('registrar_push', REG('essencial'))
-  expect(localStorage.getItem('remocoes-push-modo')).toBe('essencial')
+  expect(localStorage.getItem('remocoes-push-modo-gestao')).toBe('essencial')
 })
 
 test('permissão já concedida: gestão vê o seletor, sem o botão', async () => {
@@ -206,7 +206,7 @@ test('permissão já concedida: gestão vê o seletor, sem o botão', async () =
 })
 
 test('reabrir com modo salvo diferente do padrão: resincroniza com o modo salvo', async () => {
-  localStorage.setItem('remocoes-push-modo', 'todas')
+  localStorage.setItem('remocoes-push-modo-gestao', 'todas')
   simularPush({ estado: 'granted' })
   await act(async () => { render(<AtivarAlertas perfil="gestao" />) })
   expect(rpc).toHaveBeenCalledWith('registrar_push', REG('todas'))
@@ -217,5 +217,34 @@ test('prestador inscrito também vê o seletor', async () => {
   simularPush()
   render(<AtivarAlertas perfil="prestador" />)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ativar alertas' })) })
+  expect(screen.getByRole('combobox', { name: 'Notificações' })).toHaveValue('todas')
+})
+
+test('falha da RPC ao trocar o seletor: volta ao valor anterior e não grava o modo', async () => {
+  simularPush({ estado: 'granted' })
+  await act(async () => { render(<AtivarAlertas perfil="gestao" />) })
+  const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  rpc.mockResolvedValue({ error: { message: 'falhou' } })
+  localStorage.removeItem('remocoes-push-modo-gestao')
+  await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Notificações' }), { target: { value: 'todas' } }) })
+  expect(screen.getByRole('combobox', { name: 'Notificações' })).toHaveValue('essencial')
+  expect(localStorage.getItem('remocoes-push-modo-gestao')).toBeNull()
+  aviso.mockRestore()
+})
+
+test('permissão revogada ao trocar o seletor: volta ao valor anterior e avisa', async () => {
+  simularPush({ estado: 'granted' })
+  await act(async () => { render(<AtivarAlertas perfil="gestao" />) })
+  Notification.permission = 'denied'
+  await act(async () => { fireEvent.change(screen.getByRole('combobox', { name: 'Notificações' }), { target: { value: 'todas' } }) })
+  expect(screen.getByText(/Notificações no celular bloqueadas/)).toBeInTheDocument()
+  expect(localStorage.getItem('remocoes-push-modo-gestao')).toBe('essencial')
+})
+
+test('celular compartilhado: modo salvo da gestão não vale para o prestador', async () => {
+  localStorage.setItem('remocoes-push-modo-gestao', 'essencial')
+  simularPush({ estado: 'granted' })
+  await act(async () => { render(<AtivarAlertas perfil="prestador" />) })
+  expect(rpc).toHaveBeenCalledWith('registrar_push', REG('todas'))
   expect(screen.getByRole('combobox', { name: 'Notificações' })).toHaveValue('todas')
 })

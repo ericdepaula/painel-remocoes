@@ -33,7 +33,7 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
   useEffect(() => {
     let vivo = true
     if (situacaoPush() === 'concedido') {
-      inscreverPush({ silencioso: true, modo: modoSalvo(perfil) })
+      inscreverPush({ silencioso: true, modo: modoSalvo(perfil), perfil })
         .then((r) => { if (vivo && r === 'negado') { setPush(r); setInscrito(false) } }, avisarFalha)
     }
     return () => { vivo = false }
@@ -58,7 +58,7 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
   // Push depois do som: chamado ainda dentro do clique (exigência do Safari), sem await.
   const inscrever = () => {
     try {
-      inscreverPush({ modo }).then((r) => {
+      inscreverPush({ modo, perfil }).then((r) => {
         setPush(r === 'negado' || r === 'indisponivel' ? r : null)
         setInscrito(r === 'inscrito')
       }, avisarFalha)
@@ -76,8 +76,15 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
   }
   const mudarModo = (e) => {
     const novo = e.target.value
+    const anterior = modo
     setModo(novo)
-    inscreverPush({ silencioso: true, modo: novo }).then(() => {}, avisarFalha)
+    // Só mantém o novo valor se o servidor o gravou; senão volta ao anterior (seletor = estado real).
+    const reverter = () => setModo(anterior)
+    inscreverPush({ silencioso: true, modo: novo, perfil }).then((r) => {
+      if (r === 'inscrito') return
+      reverter()
+      if (r === 'negado' || r === 'indisponivel') { setPush(r); setInscrito(false) }
+    }, (e) => { reverter(); avisarFalha(e) })
   }
   const mudo = audioParado(estado)
   const texto = iphone ? AVISO_IPHONE
