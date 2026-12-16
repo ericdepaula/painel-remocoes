@@ -1,10 +1,12 @@
 // Edge Function notificar-prestador (spec 5.5): recebe do gatilho t3_notificar_prestador
-// (migration 0005, via pg_net) o payload no formato de Database Webhook {type, record, old_record}
-// de solicitacoes e envia Web Push a todas as inscrições de prestadores em push_inscricoes.
+// (migration 0007, via pg_net) o payload {type, autor, evento, essencial, campos, record} de solicitacoes
+// e envia Web Push às inscrições de TODOS os perfis, menos o perfil autor da alteração.
+// O texto vem de mensagem.ts (módulo puro, testado no Vitest); cada inscrição só recebe se o
+// seu modo ('todas' | 'essencial') aceita o evento. O clique abre o painel do perfil do destinatário.
 // Autentica pelo header x-webhook-secret (secret WEBHOOK_SECRET); publicada com --no-verify-jwt.
-// A notificação NÃO leva nome do paciente nem HD (aparece na tela bloqueada): só
-// "<id> · <recurso curto> · <destino>", e o destino nunca é o destino_outro (em "Alta para casa" é o
-// endereço do paciente): vem do cadastro de destinos ou "Domicílio"/"Outro destino" (migration 0006).
+// A notificação NÃO leva nome do paciente, HD nem valor de campo (aparece na tela bloqueada): só
+// "<id> · <recurso curto> · <destino>" ou nomes de campos, e o destino nunca é o destino_outro (em
+// "Alta para casa" é o endereço do paciente): vem do cadastro de destinos ou "Domicílio"/"Outro destino".
 // Inscrições que respondem 404/410 (expiradas) são apagadas; o painel refaz a inscrição ao abrir.
 // 403 NÃO apaga: quase sempre é chave VAPID da função diferente da VITE_VAPID_PUBLIC_KEY do painel;
 // apagar faria o painel recriar a linha e o push morrer em silêncio. Fica um erro explícito no log.
@@ -12,8 +14,7 @@
 // (SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem em toda Edge Function).
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-
-type Registro = Record<string, unknown> | null | undefined
+import { aceita, montarMensagem, perfisDestino, urlDoPerfil, type Payload } from './mensagem.ts'
 
 const json = (status: number, corpo: unknown) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } })
@@ -27,12 +28,6 @@ function iguais(a: string, b: string): boolean {
   return dif === 0
 }
 
-// Mesma regra de public.push_deve_notificar (0005): INSERT, ou h_cham2 de nulo para preenchido.
-function deveNotificar(tipo: unknown, rec: Registro, old: Registro): boolean {
-  if (tipo === 'INSERT') return true
-  return tipo === 'UPDATE' && old?.h_cham2 == null && rec?.h_cham2 != null
-}
-
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { erro: 'método não permitido' })
   const segredo = Deno.env.get('WEBHOOK_SECRET') ?? ''
@@ -40,48 +35,40 @@ Deno.serve(async (req) => {
     return json(401, { erro: 'não autorizado' })
   }
 
-  let payload: { type?: string; record?: Registro; old_record?: Registro }
+  let payload: Partial<Payload> & { record?: Payload['record'] & { destino_id?: unknown } }
   try {
     payload = await req.json()
   } catch {
     return json(400, { erro: 'JSON inválido' })
   }
   const rec = payload.record
-  if (!rec || !deveNotificar(payload.type, rec, payload.old_record)) {
-    return json(200, { ok: true, enviados: 0, ignorado: true })
-  }
+  if (!rec || !payload.evento || !payload.autor) return json(200, { ok: true, enviados: 0, ignorado: true })
+  const essencial = payload.essencial === true
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
 
-  // Destino: o gatilho já manda destino_nome; payload de webhook "cheio" traz só destino_id.
-  // Nunca usar rec.destino_outro (endereço do paciente em "Alta para casa": LGPD, tela bloqueada).
-  let destino = (rec.destino_nome as string) || ''
+  // Destino: o gatilho já manda destino_nome; payload "cheio" traz só destino_id.
+  // Nunca usar destino_outro (endereço do paciente em "Alta para casa": LGPD, tela bloqueada).
+  let destino = rec.destino_nome || ''
   if (!destino && rec.destino_id != null) {
     const { data } = await supabase.from('destinos').select('nome').eq('id', rec.destino_id).maybeSingle()
     destino = data?.nome ?? ''
   }
-  destino = destino || '—'
-  const recursoCurto = String(rec.recurso ?? '').split(' – ')[0].trim() || '—'
-  const critica = rec.iot === true || rec.vaga_zero === true
-  const titulo = (critica ? 'CRÍTICA – ' : '') + (payload.type === 'INSERT' ? 'Nova remoção' : 'Retorno de paciente')
-  const mensagem = JSON.stringify({
-    title: titulo,
-    body: `${rec.id} · ${recursoCurto} · ${destino}`,
-    tag: `${rec.id}-${payload.type === 'INSERT' ? 'nova' : 'retorno'}`,
-    url: '/prestador',
-  })
+  const msg = montarMensagem({ ...(payload as Payload), essencial, record: { ...rec, destino_nome: destino || null } })
 
-  // Só inscrições de quem ainda é prestador (perfil pode ter mudado depois da inscrição).
-  const { data: prestadores, error: e1 } = await supabase.from('perfis').select('user_id').eq('perfil', 'prestador')
+  // Só inscrições de quem ainda tem um perfil destinatário (perfil pode ter mudado depois da inscrição).
+  const { data: perfis, error: e1 } = await supabase
+    .from('perfis').select('user_id, perfil').in('perfil', perfisDestino(payload.autor))
   if (e1) return json(500, { erro: 'falha ao ler perfis' })
-  const ids = (prestadores ?? []).map((p) => p.user_id)
-  if (!ids.length) return json(200, { ok: true, enviados: 0 })
-  const { data: inscricoes, error: e2 } = await supabase
-    .from('push_inscricoes').select('endpoint, p256dh, auth').in('user_id', ids)
+  const perfilDe = new Map((perfis ?? []).map((p) => [p.user_id as string, p.perfil as string]))
+  if (!perfilDe.size) return json(200, { ok: true, enviados: 0 })
+  const { data: todas, error: e2 } = await supabase
+    .from('push_inscricoes').select('endpoint, p256dh, auth, user_id, modo').in('user_id', [...perfilDe.keys()])
   if (e2) return json(500, { erro: 'falha ao ler inscrições' })
-  if (!inscricoes?.length) return json(200, { ok: true, enviados: 0 })
+  const inscricoes = (todas ?? []).filter((s) => aceita(s.modo ?? 'todas', essencial))
+  if (!inscricoes.length) return json(200, { ok: true, enviados: 0 })
 
   webpush.setVapidDetails(
     Deno.env.get('VAPID_SUBJECT')!,
@@ -96,8 +83,8 @@ Deno.serve(async (req) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        mensagem,
-        { TTL: 3600, urgency: 'high' },
+        JSON.stringify({ ...msg, url: urlDoPerfil(perfilDe.get(s.user_id as string)!) }),
+        { TTL: 3600, urgency: essencial ? 'high' : 'normal' },
       )
       enviados++
     } catch (e) {
