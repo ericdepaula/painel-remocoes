@@ -1,33 +1,10 @@
--- Testes pgTAP da migration 0005_push (spec 5.5): RLS de push_inscricoes (só o prestador
--- se inscreve; cada um vê/apaga só as próprias) e o gatilho que chama a Edge Function
--- notificar-prestador via pg_net (só no INSERT ou quando h_cham2 passa de nulo a preenchido).
+-- Testes pgTAP da migration 0005_push (spec 5.5), ajustados pela 0007: RLS de push_inscricoes
+-- (cada um vê/apaga só as próprias; a inscrição agora é pela RPC registrar_push, testada em
+-- 07_push_todos_perfis.sql) e o gatilho que chama a Edge Function notificar-prestador via
+-- pg_net (header secreto, URL do Vault, sem dados do paciente). Quando notificar (push_evento)
+-- e o payload novo (autor, evento, campos) são testados no 07.
 -- runtests desfaz tudo ao final de cada teste: nenhuma requisição enfileirada é enviada
 -- (o pg_net só processa a fila após o commit).
-
--- UPA não se inscreve; prestador sim, e a linha fica com o próprio user_id.
-create or replace function tests.test_push_insercao_por_perfil() returns setof text
-language plpgsql set search_path = public, extensions, tests as $$
-begin
-  perform tests.como('upa');
-  return next throws_ok(
-    $q$ insert into push_inscricoes (endpoint, p256dh, auth) values ('https://push.teste/upa', 'k', 'a') $q$,
-    '42501', null, 'upa não insere em push_inscricoes');
-  perform tests.como('gestao');
-  return next throws_ok(
-    $q$ insert into push_inscricoes (endpoint, p256dh, auth) values ('https://push.teste/gestao', 'k', 'a') $q$,
-    '42501', null, 'gestão não insere em push_inscricoes');
-  perform tests.como('prestador');
-  return next lives_ok(
-    $q$ insert into push_inscricoes (endpoint, p256dh, auth) values ('https://push.teste/prest', 'k', 'a') $q$,
-    'prestador insere em push_inscricoes');
-  return next throws_ok(
-    $q$ insert into push_inscricoes (endpoint, p256dh, auth, user_id)
-        values ('https://push.teste/outro', 'k', 'a', '00000000-0000-0000-0000-000000000003') $q$,
-    '42501', null, 'prestador não insere em nome de outro usuário');
-  perform tests.sair();
-  return next is((select user_id from push_inscricoes where endpoint = 'https://push.teste/prest'),
-    '00000000-0000-0000-0000-000000000002'::uuid, 'user_id = auth.uid() do prestador');
-end $$;
 
 -- Prestador não vê nem apaga inscrição de outro usuário; apaga a própria.
 create or replace function tests.test_push_so_as_proprias() returns setof text
@@ -57,17 +34,6 @@ begin
   return next ok(not has_table_privilege('anon', 'public.push_inscricoes', 'insert'), 'anon não insere');
   return next ok(not has_table_privilege('authenticated', 'public.push_inscricoes', 'truncate'), 'authenticated não trunca');
   return next ok(not has_table_privilege('authenticated', 'public.push_inscricoes', 'update'), 'authenticated não altera');
-end $$;
-
--- Regra de quando notificar (spec 5.5): INSERT, ou UPDATE em que h_cham2 passou de nulo a preenchido.
-create or replace function tests.test_push_deve_notificar() returns setof text
-language plpgsql set search_path = public, extensions, tests as $$
-begin
-  return next ok(push_deve_notificar('INSERT', null, null), 'INSERT notifica');
-  return next ok(not push_deve_notificar('UPDATE', null, null), 'UPDATE sem h_cham2 não notifica');
-  return next ok(push_deve_notificar('UPDATE', null, now()), 'h_cham2 nulo -> preenchido notifica');
-  return next ok(not push_deve_notificar('UPDATE', now(), now() + interval '1 minute'), 'h_cham2 alterado não notifica de novo');
-  return next ok(not push_deve_notificar('UPDATE', now(), null), 'h_cham2 apagado não notifica');
 end $$;
 
 -- O gatilho enfileira a chamada HTTP só quando deve, com o header secreto e sem dados do paciente.
@@ -106,23 +72,12 @@ begin
   perform tests.como('upa');
   update solicitacoes set obs = 'x', editado_por_nome = 'Ana' where id = sid;
   perform tests.sair();
-  return next is((select count(*)::int from net.http_request_queue where id > antes), 1,
-    'UPDATE sem h_cham2 não enfileira');
-  perform tests.como('upa');
-  update solicitacoes set h_cham = now() - interval '2 minutes', editado_por_nome = 'Ana' where id = sid;
-  update solicitacoes set h_cham2 = now(), editado_por_nome = 'Ana' where id = sid;
-  perform tests.sair();
   return next is((select count(*)::int from net.http_request_queue where id > antes), 2,
-    'h_cham2 preenchido enfileira');
+    'alteração comum (obs) também enfileira (0007)');
   select * into req from net.http_request_queue where id > antes order by id desc limit 1;
   return next is(convert_from(req.body, 'utf8')::jsonb ->> 'type', 'UPDATE', 'payload type = UPDATE');
-  return next ok(convert_from(req.body, 'utf8')::jsonb -> 'old_record' ->> 'h_cham2' is null,
-    'old_record.h_cham2 nulo');
-  perform tests.como('upa');
-  update solicitacoes set h_cham2 = now() + interval '1 minute', editado_por_nome = 'Ana' where id = sid;
-  perform tests.sair();
-  return next is((select count(*)::int from net.http_request_queue where id > antes), 2,
-    'h_cham2 alterado de novo não enfileira');
+  return next ok(not convert_from(req.body, 'utf8')::jsonb ? 'old_record', 'payload sem old_record (0007)');
+  return next ok(convert_from(req.body, 'utf8') not like '%Sigiloso%', 'UPDATE também sem nome nem HD');
 end $$;
 
 -- Sem os segredos no Vault, o gatilho não derruba a gravação do usuário (só pula a chamada).
