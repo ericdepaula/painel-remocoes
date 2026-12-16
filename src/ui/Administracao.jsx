@@ -54,7 +54,7 @@ export default function Administracao({ config, destinos, recarregar }) {
     if (await agir(() => api.alternarDestino(d.id, !d.ativo), 'Destino atualizado.', { exigeNome: false })) recarregar?.()
   }
   async function exportar(tipo) {
-    if (!/^\d{4}-\d{2}$/.test(mesExport)) { setErro('Informe o mês no formato AAAA-MM.'); return }
+    if (!/^\d{4}-\d{2}$/.test(mesExport)) { setErro('Escolha o mês a exportar.'); return }
     await agir(async () => {
       if (tipo === 'sol') {
         const l = await api.buscarSolicitacoesDoMes(mesExport)
@@ -68,46 +68,55 @@ export default function Administracao({ config, destinos, recarregar }) {
 
   return (
     <div className="admin">
-      <div className="box">
-        <label>Seu nome <input value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+      <div className="tools">
+        <label>Seu nome <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
         <p className="msg" role="status">{msg}</p>
-        {erro && <p className="hint" role="alert" style={{ color: 'var(--err, #b00020)' }}>{erro}</p>}
+        {erro && <p className="erro" role="alert">{erro}</p>}
       </div>
 
       <fieldset>
         <legend>Competências</legend>
         {competencias.length === 0 && <p className="hint">Nenhuma competência registrada.</p>}
         {competencias.map((c) => (
-          <div key={c.mes} className="box">
-            <strong>{c.mes}</strong> — {c.fechada ? `Fechada${c.fechada_por_nome ? ` por ${c.fechada_por_nome}` : ''}` : 'Aberta'}{' '}
+          <div key={c.mes} className="item">
+            <span className="item-nome">
+              <strong>{c.mes}</strong>
+              <span className={`st ${c.fechada ? 'ok' : 'and'}`}>
+                {c.fechada ? `Fechada${c.fechada_por_nome ? ` por ${c.fechada_por_nome}` : ''}` : 'Aberta'}
+              </span>
+            </span>
             {c.fechada ? (
-              <button onClick={() => { setReabrindo(c.mes); setMotivo('') }} aria-label={`Reabrir ${c.mes}`}>Reabrir</button>
+              <button onClick={() => { setReabrindo(c.mes); setFechando(null); setMotivo('') }} aria-label={`Reabrir ${c.mes}`}>Reabrir</button>
             ) : (
-              <button onClick={() => setFechando(c.mes)} aria-label={`Fechar competência ${c.mes}`}>Fechar competência</button>
+              <button onClick={() => { setFechando(c.mes); setReabrindo(null) }} aria-label={`Fechar competência ${c.mes}`}>Fechar competência</button>
             )}
             {fechando === c.mes && (
-              <p>
-                <span className="hint">Depois de fechada, nenhuma solicitação deste mês poderá ser alterada.</span>{' '}
-                <span className="hint">Só fecha sem solicitação "Em andamento" no mês: registre antes o desfecho de todas.</span>{' '}
-                <button className="pri" onClick={() => fechar(c.mes)}>Confirmar fechamento</button>{' '}
-                <button onClick={() => setFechando(null)}>Cancelar</button>
-              </p>
+              <div className="confirma">
+                <span>Depois de fechada, nenhuma solicitação deste mês poderá ser alterada.</span>
+                <span className="hint">Só fecha sem solicitação "Em andamento" no mês: registre antes o desfecho de todas.</span>
+                <div className="acoes">
+                  <button className="pri" onClick={() => fechar(c.mes)}>Confirmar fechamento</button>
+                  <button onClick={() => setFechando(null)}>Cancelar</button>
+                </div>
+              </div>
             )}
             {reabrindo === c.mes && (
-              <p>
-                <label>Motivo <input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>{' '}
-                <button className="pri" onClick={() => reabrir(c.mes)}>Confirmar reabertura</button>{' '}
-                <button onClick={() => setReabrindo(null)}>Cancelar</button>
-              </p>
+              <div className="confirma">
+                <label>Motivo <input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
+                <div className="acoes">
+                  <button className="pri" onClick={() => reabrir(c.mes)}>Confirmar reabertura</button>
+                  <button onClick={() => setReabrindo(null)}>Cancelar</button>
+                </div>
+              </div>
             )}
           </div>
         ))}
       </fieldset>
 
       <fieldset>
-        <legend>Gestão preenche campos do prestador</legend>
-        <label>
-          <input type="checkbox" checked={!!config?.gestao_edita_prestador} onChange={(e) => alternarConfig(e.target.checked)} />{' '}
+        <legend>Configuração</legend>
+        <label className="check">
+          <input type="checkbox" checked={!!config?.gestao_edita_prestador} onChange={(e) => alternarConfig(e.target.checked)} />
           Gestão preenche campos do prestador
         </label>
         <p className="hint">Quando ligado, a gestão pode preencher os campos do prestador (ficam marcados como preenchidos pela gestão).</p>
@@ -116,22 +125,25 @@ export default function Administracao({ config, destinos, recarregar }) {
       <fieldset>
         <legend>Destinos</legend>
         {destinos.map((d) => (
-          <div key={d.id}>
-            {d.nome}{d.ativo ? '' : ' (inativo)'}{' '}
+          <div key={d.id} className="item">
+            <span className="item-nome">
+              {d.nome}
+              {!d.ativo && <span className="st can">Inativo</span>}
+            </span>
             <button onClick={() => alternarDestino(d)} aria-label={`${d.ativo ? 'Desativar' : 'Ativar'} ${d.nome}`}>{d.ativo ? 'Desativar' : 'Ativar'}</button>
           </div>
         ))}
-        <div>
-          <label>Novo destino <input value={novoDestino} onChange={(e) => setNovoDestino(e.target.value)} /></label>{' '}
-          <button className="pri" onClick={adicionar} aria-label="Adicionar destino">Adicionar</button>
-        </div>
+        <form className="tools" onSubmit={(e) => { e.preventDefault(); adicionar() }}>
+          <label>Novo destino <input value={novoDestino} onChange={(e) => setNovoDestino(e.target.value)} /></label>
+          <button type="submit" className="pri" aria-label="Adicionar destino">Adicionar</button>
+        </form>
       </fieldset>
 
       <fieldset>
         <legend>Exportar</legend>
-        <label>Mês <input value={mesExport} onChange={(e) => setMesExport(e.target.value)} placeholder="AAAA-MM" /></label>
-        <div>
-          <button onClick={() => exportar('sol')}>Solicitações (CSV)</button>{' '}
+        <div className="tools">
+          <label>Mês <input type="month" value={mesExport} onChange={(e) => setMesExport(e.target.value)} /></label>
+          <button onClick={() => exportar('sol')}>Solicitações (CSV)</button>
           <button onClick={() => exportar('hist')}>Histórico (CSV)</button>
         </div>
       </fieldset>
