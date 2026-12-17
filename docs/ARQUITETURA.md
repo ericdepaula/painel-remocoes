@@ -37,12 +37,12 @@ O frontend envia só os campos alterados e mostra a mensagem de erro do banco (j
 | Tabela | Colunas principais |
 |---|---|
 | `perfis` | `user_id` (auth.users), `perfil` (`upa`/`prestador`/`gestao`). Sem linha aqui o usuário não acessa nada. |
-| `config` | Linha única `id=1`: `gestao_edita_prestador` (true; só muda pelo SQL Editor, 0011), `franquia` (400), `limite_atraso_min` (120), `limite_confirmacao_min` (5). |
+| `config` | Linha única `id=1`: `gestao_edita_prestador` (true; só muda pelo SQL Editor, 0011), `franquia` (400), `limite_vaga_zero_min` (30), `limite_vaga_uti_min` (60), `limite_atraso_min` (120, demais), `limite_confirmacao_min` (5). |
 | `destinos` | `id`, `nome`, `ativo` (desativa-se, não se apaga). |
 | `competencias` | `mes` ('AAAA-MM'), `fechada`, `fechada_em`, `fechada_por_nome`, `franquia` (congelada no 1º fechamento; null = mês aberto, usa `config.franquia`). |
 | `historico_competencias` | Fechamentos/reaberturas: `mes`, `acao`, `motivo`, `nome`, `em`. |
 | `contador_diario` | `dia`, `n`: só o banco escreve (numeração). |
-| `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_ret`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. |
+| `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_sai2`, `h_ret`, `h_lib2`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. |
 | `historico` | Uma linha por campo alterado: `solicitacao_id`, `campo`, `valor_anterior`, `valor_novo`, `perfil`, `nome`, `em`. |
 | `push_inscricoes` | `endpoint`, `p256dh`, `auth`, `user_id`, `modo` (`todas`/`essencial`, padrão `todas`): um aparelho de qualquer perfil por linha. Sem INSERT direto: só pela RPC `registrar_push` (0007). |
 
@@ -68,7 +68,8 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Numeração `REM-AAAAMMDD-NN` e competência pela data de Brasília | `0001`: `proximo_id()`, `competencia_de()`, trigger `antes_inserir_solicitacao` |
 | RPCs (`confirmar_recebimento`, `reabrir_solicitacao`, `fechar_competencia`, `reabrir_competencia`) | `0004`; chamadas em `src/data/api.js` |
 | Alertas e criticidade (aguardando / atrasado / crítico: IOT ou vaga zero) | `src/lib/alertas.js` (`estadoAlerta`); recalculado a cada 30 s em `src/ui/Painel.jsx`; som em `useAlertaSonoro.js` |
-| Franquia (trajetos com chegada) e atrasos | `src/lib/trajetos.js` (`contaFranquia`, `atrasos`) |
+| Franquia (trajetos com chegada) e atrasos (só a ida, limite pelo tipo de vaga) | `src/lib/trajetos.js` (`contaFranquia`, `limiteAtraso`, `atrasos`) |
+| `tipo_vaga` é o que se escolhe; `vaga_zero` é calculada dela e alimenta alertas e push | `0012`: `sincronizar_vaga()` (trigger `t0_sincronizar_vaga`); `tipoVaga` em `src/lib/campos.js` |
 | Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`); dados do mês por `src/data/useSolicitacoesDoMes.js` (abaixo) |
 | Exportação CSV | `src/lib/exportacao.js`, `csv.js` (tela `Administracao.jsx`) |
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |

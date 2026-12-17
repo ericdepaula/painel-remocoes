@@ -79,12 +79,47 @@ test('nova solicitação envia os campos preenchidos', async () => {
   const { container } = montar('upa', null)
   fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
   fireEvent.change(campo(container, 'idade'), { target: { value: '40' } })
+  fireEvent.change(campo(container, 'tipo_vaga'), { target: { value: 'UTI' } })
   fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
   await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
   const [campos, nome] = api.criarSolicitacao.mock.calls[0]
   expect(nome).toBe('Carlos')
-  expect(campos).toMatchObject({ nome: 'João', idade: 40, desf: 'Em andamento' })
+  expect(campos).toMatchObject({ nome: 'João', idade: 40, tipo_vaga: 'UTI', desf: 'Em andamento' })
   expect(campos).not.toHaveProperty('h_upa')
+})
+
+test('nova solicitação sem tipo de vaga: pede o tipo e não grava', () => {
+  const { container } = montar('upa', null)
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  expect(screen.getByText('Informe o tipo de vaga.')).toBeInTheDocument()
+  expect(api.criarSolicitacao).not.toHaveBeenCalled()
+})
+
+test('solicitação antiga com vaga_zero aparece como "Vaga zero" e nada fica por salvar', () => {
+  const { container } = montar('upa', { ...base, vaga_zero: true, tipo_vaga: null })
+  expect(campo(container, 'tipo_vaga').value).toBe('Vaga zero')
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  expect(screen.getByText('Nada para salvar')).toBeInTheDocument()
+})
+
+test('UPA indica "Retorno para Unidade": grava a hora do pedido; o prestador não muda a indicação', async () => {
+  const exame = { ...base, tipo: 'Exame (ida e volta)' }
+  const sim = () => screen.getAllByRole('radio', { name: 'Sim' }).find((r) => r.name === 'retorno')
+  const { container, unmount } = montar('upa', exame)
+  expect(campo(container, 'h_busca')).toBeDisabled()
+  fireEvent.click(sim())
+  expect(campo(container, 'h_cham2').value).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/)
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(api.atualizarSolicitacao).toHaveBeenCalled())
+  const [, campos] = api.atualizarSolicitacao.mock.calls[0]
+  expect(Object.keys(campos)).toEqual(['h_cham2'])
+  expect(Math.abs(Date.now() - Date.parse(campos.h_cham2))).toBeLessThan(120000)
+  unmount()
+  const p = montar('prestador', { ...exame, h_cham2: '2026-12-14T15:00:00Z' })
+  expect(sim()).toBeChecked()
+  expect(sim()).toBeDisabled()
+  for (const c of ['viat2', 'h_busca', 'h_sai2', 'h_ret', 'h_lib2']) expect(campo(p.container, c)).toBeEnabled()
 })
 
 test('erro do banco aparece em #msg', async () => {

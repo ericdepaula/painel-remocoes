@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { trajetos, contaFranquia, atrasos } from '../src/lib/trajetos.js';
+import { trajetos, contaFranquia, atrasos, limiteAtraso } from '../src/lib/trajetos.js';
 
 const t0 = Date.parse('2026-12-14T12:00:00Z');
 const min = (n) => new Date(t0 + n * 60000).toISOString();
+const cfg = { limite_atraso_min: 120, limite_vaga_zero_min: 30, limite_vaga_uti_min: 60 };
 
 describe('trajetos', () => {
   it('ida e volta só com h_cham2', () => {
@@ -22,11 +23,11 @@ describe('trajetos', () => {
     expect(trajetos(neg)[1]).toEqual({ perna: 'retorno', chamado: null, chegada: min(40) });
     expect(contaFranquia([{ ...neg, h_upa: null, h_dest: null }])).toBe(0);
     expect(contaFranquia([{ ...neg, tipo: 'Exame (ida e volta)', h_busca: min(100), h_ret: min(130) }])).toBe(2);
-    expect(atrasos([{ ...neg, id: 'N' }], t0, 120)).toEqual([]);
+    expect(atrasos([{ ...neg, id: 'N' }], t0, cfg)).toEqual([]);
   });
   it('volta com chegada registrada conta mesmo sem h_cham2', () => {
     expect(contaFranquia([{ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }])).toBe(2);
-    expect(atrasos([{ id: 'R', tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }], t0, 120)).toEqual([]);
+    expect(atrasos([{ id: 'R', tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }], t0, cfg)).toEqual([]);
   });
   it('contaFranquia', () => {
     expect(contaFranquia([
@@ -40,23 +41,38 @@ describe('trajetos', () => {
 describe('atrasos', () => {
   const s = (o) => ({ id: 'R1', tipo: 'Transferência', desf: 'Em andamento', h_cham: min(0), ...o });
   it('121 min conta, 120 não', () => {
-    expect(atrasos([s({ h_upa: min(121) })], t0, 120)).toEqual([{ id: 'R1', perna: 'ida', minutos: 121, emAberto: false }]);
-    expect(atrasos([s({ h_upa: min(120) })], t0, 120)).toEqual([]);
+    expect(atrasos([s({ h_upa: min(121) })], t0, cfg)).toEqual([{ id: 'R1', vaga: 'Não informado', limite: 120, minutos: 121, emAberto: false }]);
+    expect(atrasos([s({ h_upa: min(120) })], t0, cfg)).toEqual([]);
   });
   it('sem chegada há 130 min fica em aberto', () => {
-    expect(atrasos([s({ h_cham: min(-130) })], t0, 120)).toEqual([{ id: 'R1', perna: 'ida', minutos: 130, emAberto: true }]);
+    expect(atrasos([s({ h_cham: min(-130) })], t0, cfg)).toEqual([{ id: 'R1', vaga: 'Não informado', limite: 120, minutos: 130, emAberto: true }]);
   });
   it('ignora cancelada sem chegada', () => {
-    expect(atrasos([s({ h_cham: min(-130), desf: 'Cancelada' })], t0, 120)).toEqual([]);
+    expect(atrasos([s({ h_cham: min(-130), desf: 'Cancelada' })], t0, cfg)).toEqual([]);
   });
   it('compara a diferença bruta: 120 min 30 s com limite 120 é atraso', () => {
-    const r = atrasos([s({ h_upa: new Date(t0 + 120.5 * 60000).toISOString() })], t0, 120);
+    const r = atrasos([s({ h_upa: new Date(t0 + 120.5 * 60000).toISOString() })], t0, cfg);
     expect(r).toHaveLength(1);
     expect(r[0].minutos).toBe(121);
-    expect(atrasos([s({ h_upa: min(120) })], t0, 120)).toEqual([]);
+    expect(atrasos([s({ h_upa: min(120) })], t0, cfg)).toEqual([]);
   });
   it('120 min 20 s também é atraso; só o minutos informado é arredondado', () => {
-    const r = atrasos([s({ h_upa: new Date(t0 + 120 * 60000 + 20000).toISOString() })], t0, 120);
-    expect(r).toEqual([{ id: 'R1', perna: 'ida', minutos: 120, emAberto: false }]);
+    const r = atrasos([s({ h_upa: new Date(t0 + 120 * 60000 + 20000).toISOString() })], t0, cfg);
+    expect(r).toEqual([{ id: 'R1', vaga: 'Não informado', limite: 120, minutos: 120, emAberto: false }]);
+  });
+  it.each([
+    ['Vaga zero', { tipo_vaga: 'Vaga zero' }, 30],
+    ['vaga zero registrada antes do campo', { vaga_zero: true }, 30],
+    ['UTI', { tipo_vaga: 'UTI' }, 60],
+    ['Enfermaria', { tipo_vaga: 'Enfermaria' }, 120],
+    ['Sem vaga', { tipo_vaga: 'Sem vaga' }, 120],
+    ['sem tipo informado', {}, 120],
+  ])('limite de %s', (_n, vaga, limite) => {
+    expect(limiteAtraso(vaga, cfg)).toBe(limite);
+    expect(atrasos([s({ ...vaga, h_upa: min(limite) })], t0, cfg)).toEqual([]);
+    expect(atrasos([s({ ...vaga, h_upa: min(limite + 1) })], t0, cfg)).toMatchObject([{ limite, minutos: limite + 1 }]);
+  });
+  it('a volta não conta atraso', () => {
+    expect(atrasos([s({ tipo: 'Exame (ida e volta)', h_upa: min(10), h_cham2: min(100), h_busca: min(400) })], t0, cfg)).toEqual([]);
   });
 });

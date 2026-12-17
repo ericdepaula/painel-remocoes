@@ -30,7 +30,7 @@ export function calcularIndicadores(sols, config, agoraMs, opts = {}) {
       par('Ligação do destino → retorno do paciente', 'h_lig', 'h_ret'),
     ],
     franquia: { executadas: exec, limite: config.franquia, excedentes: Math.max(0, exec - config.franquia) },
-    atrasos: atrasos(sols, agoraMs, config.limite_atraso_min).length,
+    atrasos: atrasos(sols, agoraMs, config).length,
     // destino_nome vem do join feito pela camada de dados; senão destino_outro.
     negadosPorDestino: conta(por((s) => s.desf?.startsWith('Neg')), (s) => s.destino_nome || s.destino_outro || 'Não informado'),
     cancPorMotivo: conta(canc, (s) => s.mot_canc || 'Sem motivo informado'),

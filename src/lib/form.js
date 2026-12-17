@@ -1,4 +1,5 @@
 // Conversão linha do banco <-> estado do formulário (strings) e cálculo do que mudou.
+import { tipoVaga } from './campos.js';
 import { deInputLocal, paraInputLocal } from './tempo.js';
 
 const BOOLS = new Set(['iot', 'dva', 'acomp', 'pront', 'vaga_zero']);
@@ -14,6 +15,7 @@ export function linhaParaForm(linha) {
     else if (typeof v === 'number') f[k] = String(v);
     else f[k] = v;
   }
+  if (tipoVaga(linha)) f.tipo_vaga = tipoVaga(linha);
   return f;
 }
 

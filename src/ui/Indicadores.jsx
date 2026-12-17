@@ -28,7 +28,7 @@ export default function Indicadores({ lista, config, destinos }) {
     [ind.negadas, `negados com retorno à origem (${pc(ind.negadas)})`, true],
     [ind.canceladas, `canceladas (${pc(ind.canceladas)})`],
     [ind.andamento, 'em andamento'],
-    [ind.atrasos, 'atrasos acima de 2 h', true],
+    [ind.atrasos, 'atrasos acima do limite', true],
   ]
   const mx = Math.max(1, ...ind.tempos.map((t) => t.minutos || 0))
   const { executadas, limite, excedentes } = ind.franquia

@@ -1,12 +1,14 @@
 // Grupos de campos (quem edita o quê), listas fixas e rótulos do protótipo.
 // Espelha as listas de checar_campos() em supabase/migrations/0002_permissoes.sql (e os rótulos
 // de validar_solicitacao() na 0004): se mudar aqui, mude lá (spec 5.3).
-export const CAMPOS_UPA = ['sisreg', 'nome', 'idade', 'hd', 'recurso', 'tipo', 'destino_id', 'destino_outro', 'solic', 'iot', 'dva', 'dva_qual', 'acomp', 'pront', 'vaga_zero', 'h_vaga', 'h_cham', 'h_lig', 'h_cham2'];
-export const CAMPOS_PRESTADOR = ['viat', 'h_upa', 'h_sai', 'h_dest', 'h_lib', 'obs_pre', 'viat2', 'h_busca', 'h_ret'];
+export const CAMPOS_UPA = ['sisreg', 'nome', 'idade', 'hd', 'recurso', 'tipo', 'destino_id', 'destino_outro', 'solic', 'iot', 'dva', 'dva_qual', 'acomp', 'pront', 'tipo_vaga', 'h_vaga', 'h_cham', 'h_lig', 'h_cham2'];
+export const CAMPOS_PRESTADOR = ['viat', 'h_upa', 'h_sai', 'h_dest', 'h_lib', 'obs_pre', 'viat2', 'h_busca', 'h_sai2', 'h_ret', 'h_lib2'];
 export const CAMPOS_AMBOS = ['desf', 'canc_por', 'h_canc', 'mot_canc', 'mot_det', 'obs'];
 
 export const RECURSOS = ['USB – suporte básico', 'USA – UTI móvel'];
 export const TIPOS = ['Transferência', 'Avaliação (ida e volta)', 'Exame (ida e volta)', 'Alta para casa'];
+export const VAGA_ZERO = 'Vaga zero';
+export const TIPOS_VAGA = [VAGA_ZERO, 'UTI', 'Enfermaria', 'Sem vaga'];
 export const SITUACOES = ['Em andamento', 'Concluída – paciente entregue no destino', 'Negado – retorno à origem', 'Cancelada'];
 export const MOTIVOS_CANCELAMENTO = [
   'Vaga suspensa ou cancelada pelo destino', 'Paciente evoluiu a óbito', 'Piora clínica – sem condições de transporte',
@@ -32,6 +34,7 @@ export const ROTULOS = {
   dva_qual: 'Quais drogas vasoativas',
   acomp: 'Tem acompanhante?',
   pront: 'Cópia do prontuário separada?',
+  tipo_vaga: 'Tipo de vaga',
   vaga_zero: 'Vaga zero?',
   h_vaga: 'Liberação da vaga',
   h_cham: 'Data e hora da solicitação do chamado',
@@ -46,7 +49,9 @@ export const ROTULOS = {
   h_confirm2: 'Confirmação de recebimento (retorno)',
   viat2: 'Número da viatura (retorno)',
   h_busca: 'Chegada da ambulância ao destino (retorno)',
+  h_sai2: 'Saída do destino com o paciente (retorno)',
   h_ret: 'Paciente de volta à unidade',
+  h_lib2: 'Equipe liberada na unidade (retorno)',
   desf: 'Situação',
   canc_por: 'Cancelado por',
   h_canc: 'Horário do cancelamento',
@@ -70,6 +75,9 @@ export function camposEditaveis(perfil, config = {}) {
   if (perfil === 'prestador' || (perfil === 'gestao' && config.gestao_edita_prestador)) CAMPOS_PRESTADOR.forEach((c) => s.add(c));
   return s;
 }
+
+// vaga_zero é calculada pelo banco a partir de tipo_vaga (0012); solicitação anterior ao campo só tem vaga_zero.
+export const tipoVaga = (sol) => sol.tipo_vaga || (sol.vaga_zero ? VAGA_ZERO : null);
 
 // Avaliação e exame têm perna de retorno.
 export function ehIdaVolta(tipo) {

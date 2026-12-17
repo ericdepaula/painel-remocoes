@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { atualizarSolicitacao, criarSolicitacao, reabrirSolicitacao } from '../data/api.js'
 import { useNome } from '../data/useNome.js'
-import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
+import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
+import { paraInputLocal } from '../lib/tempo.js'
 import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
 import { Campo, Seg } from './form/Campo.jsx'
 import Historico from './Historico.jsx'
@@ -51,6 +52,9 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const mudarCancel = (v) => setF((c) => ({
     ...c, desf: v === 'Sim' ? 'Cancelada' : c.desf === 'Cancelada' ? SITUACOES[0] : c.desf,
   }))
+  // "Retorno para Unidade" não é coluna: é o horário do novo chamado (h_cham2), que também avisa o prestador.
+  const retorno = f.h_cham2 || f.h_busca || f.h_ret ? 'Sim' : 'Não'
+  const mudarRetorno = (v) => set('h_cham2', v === 'Sim' ? f.h_cham2 || paraInputLocal(new Date().toISOString()) : '')
   const ativos = destinos.filter((d) => d.ativo !== false || String(d.id) === f.destino_id)
   const mudarDestino = (v) => {
     setOutro(v === OUTRO)
@@ -63,6 +67,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
     const quem = nome.trim()
     if (!quem) return avisoErro('Informe seu nome')
     if (ed.has('nome') && !solicitacao && !f.nome?.trim()) return avisoErro('Informe o nome do paciente.')
+    if (ed.has('tipo_vaga') && !solicitacao && !f.tipo_vaga) return avisoErro('Informe o tipo de vaga.')
     try {
       let linha
       if (solicitacao) {
@@ -111,7 +116,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           <Campo ctx={ctx} nome="hd" wide />
           <Campo ctx={ctx} nome="recurso" opcoes={RECURSOS} />
           <Campo ctx={ctx} nome="tipo" opcoes={TIPOS} />
-          <Seg ctx={ctx} nome="vaga_zero" />
+          <Campo ctx={ctx} nome="tipo_vaga" opcoes={TIPOS_VAGA} vazio="Selecione" />
           <label className={`wide${destOff ? ' lock' : ''}`}>{f.tipo === 'Alta para casa' ? 'Destino (endereço do paciente)' : 'Destino'}
             <select name="destino_id" disabled={destOff} value={outro ? OUTRO : f.destino_id ?? ''} onChange={(e) => mudarDestino(e.target.value)}>
               <option value="">Selecione</option>
@@ -144,12 +149,15 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
         </fieldset>
 
         {ehIdaVolta(f.tipo) && (
-          <fieldset className="aval" id="aval"><legend>Retorno de avaliação / exame <small>paciente aguardando no destino após a liberação da equipe</small></legend>
+          <fieldset className="aval" id="aval"><legend>Retorno para Unidade <small>paciente aguardando no destino após a avaliação ou o exame</small></legend>
+            {solicitacao && <Seg ctx={ctx} nome="retorno" rotulo="Retorno para Unidade?" valor={retorno} onMudar={mudarRetorno} editavel={ed.has('h_cham2') && !travada} />}
             <Campo ctx={ctx} nome="h_lig" tipo="data" />
             <Campo ctx={ctx} nome="h_cham2" tipo="data" />
             <Campo ctx={ctx} nome="viat2" />
             <Campo ctx={ctx} nome="h_busca" tipo="data" />
+            <Campo ctx={ctx} nome="h_sai2" tipo="data" />
             <Campo ctx={ctx} nome="h_ret" tipo="data" />
+            <Campo ctx={ctx} nome="h_lib2" tipo="data" />
             {/* Regra do banco (validar_solicitacao, 0006): Concluída sem retorno só com obs; Negado sempre exige h_ret. */}
             <p className="hint wide">Para finalizar, registre o paciente de volta à unidade. Se o paciente ficou no destino (ex.: internado), escolha "Concluída" sem o retorno e explique em "Observações sobre o desfecho". "Negado – retorno à origem" sempre exige o retorno.</p>
           </fieldset>

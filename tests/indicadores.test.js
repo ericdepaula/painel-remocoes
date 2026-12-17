@@ -3,7 +3,7 @@ import { calcularIndicadores } from '../src/lib/indicadores.js';
 
 const t0 = Date.parse('2026-12-14T12:00:00Z');
 const min = (n) => new Date(t0 + n * 60000).toISOString();
-const cfg = { franquia: 400, limite_atraso_min: 120, limite_confirmacao_min: 5 };
+const cfg = { franquia: 400, limite_atraso_min: 120, limite_vaga_zero_min: 30, limite_vaga_uti_min: 60, limite_confirmacao_min: 5 };
 const sols = [
   { id: 'A', tipo: 'Transferência', desf: 'Concluída – paciente entregue no destino', h_vaga: min(-10), h_cham: min(0), h_confirm: min(2), h_upa: min(20), h_dest: min(50), destino_nome: 'HC' },
   { id: 'B', tipo: 'Avaliação (ida e volta)', desf: 'Negado – retorno à origem', h_cham: min(0), h_upa: min(30), h_cham2: min(100), h_busca: min(110), destino_nome: 'HC' },

@@ -16,7 +16,6 @@ são escolhas feitas sem consulta e melhorias pequenas que ficaram para depois.
 | Migration 0004 foi corrigida no lugar no projeto de dev (antes da produção); daqui em diante migrations aplicadas são imutáveis | nenhum |
 | Ida e volta "Concluída – paciente entregue no destino" pode ser finalizada sem horário de retorno **se** "Observações sobre o desfecho" estiver preenchido (paciente ficou no destino); "Negado" continua exigindo o retorno | ajustar uma regra na 0006 e a dica do formulário |
 | Acompanhamento mostra só solicitações em andamento e finalizadas nos últimos 35 dias (`DIAS_PAINEL` em `src/data/useSolicitacoes.js`); as mais antigas continuam nos Indicadores, Atrasos e CSV | gestão não consegue reabrir pela lista uma solicitação com mais de 35 dias |
-| Limite de atraso medido do chamado à chegada da ambulância (2 h) | confirmar com o contrato |
 
 ## Pequenas pendências (melhorias futuras)
 
@@ -25,7 +24,6 @@ são escolhas feitas sem consulta e melhorias pequenas que ficaram para depois.
 - Histórico mostra booleanos como true/false e o destino como número.
 - Linhas do painel sem acesso por teclado (igual ao protótipo); perna de volta sem rótulo "retorno".
 - Dois relógios de 30 s (Layout e Painel) podem ficar dessincronizados.
-- Rótulo do KPI fixo em "acima de 2 h" (deveria usar o limite configurado).
 - CSV sem proteção contra fórmulas (células que começam com `=`); mês 2026-13 aceito no campo; "Arquivo gerado" com zero linhas; ordem do CSV por número e não por data.
 - Exclusões (DELETE) não chegam pelo realtime (o sistema não exclui solicitações).
 

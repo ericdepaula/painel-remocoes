@@ -1,5 +1,5 @@
 // Trajetos (ida/volta), contagem da franquia e atrasos (spec 5.10).
-import { ehIdaVolta } from './campos.js';
+import { VAGA_ZERO, ehIdaVolta, tipoVaga } from './campos.js';
 import { mesAtual } from './tempo.js';
 
 export function trajetos(sol) {
@@ -18,21 +18,24 @@ export function contaFranquia(sols, mes) {
   return sols.reduce((n, s) => n + trajetos(s).filter(conta).length, 0);
 }
 
+// Limite (min) entre o chamado e a chegada da ambulância na UPA, pelo tipo de vaga (tabela config, 0012).
+export function limiteAtraso(sol, config) {
+  const vaga = tipoVaga(sol);
+  if (vaga === VAGA_ZERO) return config.limite_vaga_zero_min;
+  if (vaga === 'UTI') return config.limite_vaga_uti_min;
+  return config.limite_atraso_min; // Enfermaria, Sem vaga e não informado
+}
+
+// Só a ida tem limite (decisão do dono, 12/2026): a volta não conta atraso.
 // Atraso = diferença bruta (ms) estritamente maior que o limite; só `minutos` é arredondado. Sem chegada: conta até agora (emAberto).
-export function atrasos(sols, agoraMs, limiteMin) {
+export function atrasos(sols, agoraMs, config) {
   const out = [];
   for (const s of sols) {
-    for (const t of trajetos(s)) {
-      if (!t.chamado) continue;
-      const ini = new Date(t.chamado).getTime();
-      if (t.chegada) {
-        const ms = new Date(t.chegada).getTime() - ini;
-        if (ms > limiteMin * 60000) out.push({ id: s.id, perna: t.perna, minutos: Math.round(ms / 60000), emAberto: false });
-      } else if (s.desf !== 'Cancelada') {
-        const ms = agoraMs - ini;
-        if (ms > limiteMin * 60000) out.push({ id: s.id, perna: t.perna, minutos: Math.round(ms / 60000), emAberto: true });
-      }
-    }
+    const emAberto = !s.h_upa;
+    if (!s.h_cham || (emAberto && s.desf === 'Cancelada')) continue;
+    const ms = (emAberto ? agoraMs : new Date(s.h_upa).getTime()) - new Date(s.h_cham).getTime();
+    const limite = limiteAtraso(s, config);
+    if (ms > limite * 60000) out.push({ id: s.id, vaga: tipoVaga(s) ?? 'Não informado', limite, minutos: Math.round(ms / 60000), emAberto });
   }
   return out;
 }

@@ -49,7 +49,13 @@ Authentication (a linha de `perfis` some junto).
   deixa de poder gravar esses campos (o banco recusa). Campos já preenchidos pela gestão continuam marcados na tela do prestador.
 - **Destinos:** Administração → Destinos: adicionar novo, Ativar/Desativar (não se apaga; destinos desativados somem do formulário
   mas continuam nas solicitações antigas). Cadastre os destinos reais logo após publicar.
-- **Franquia e limites** (400 remoções, 120 min de atraso, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
+- **Tipo de vaga e atraso:** a UPA escolhe o tipo de vaga ao criar a solicitação. O limite conta do chamado até a ambulância chegar
+  na UPA: Vaga zero 30 min (`limite_vaga_zero_min`), UTI 60 min (`limite_vaga_uti_min`), Enfermaria e Sem vaga 120 min
+  (`limite_atraso_min`). Sem tipo informado (solicitações antigas) vale 120 min, ou 30 se estava como vaga zero. Mudar um limite
+  recalcula também os meses anteriores. A volta do paciente não conta atraso.
+- **Retorno para Unidade** (avaliação e exame): a UPA abre a solicitação, marca "Sim" e salva; o prestador é avisado e registra viatura,
+  chegada ao destino, saída do destino, volta à unidade e liberação da equipe.
+- **Franquia e limites** (400 remoções, limites de atraso acima, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
   `update public.config set franquia = 450 where id = 1;`
   A mudança vale para o mês aberto. Mês fechado guarda a franquia que valia quando foi fechado pela primeira vez
   (`competencias.franquia`, migration 0010). Para corrigir a de um mês fechado: `update public.competencias set franquia = 450 where mes = '2026-11';`

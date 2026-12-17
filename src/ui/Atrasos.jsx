@@ -1,18 +1,18 @@
-// Tela Atrasos (só gestão): trajetos acima do limite, "em aberto" destacado e exportação CSV.
+// Tela Atrasos (só gestão): solicitações acima do limite do seu tipo de vaga, "em aberto" destacado e exportação CSV.
 // A competência escolhida é buscada inteira no banco (useSolicitacoesDoMes); a lista do painel só a atualiza ao vivo.
 import { useState } from 'react'
-import { atrasos, trajetos } from '../lib/trajetos.js'
+import { atrasos } from '../lib/trajetos.js'
 import { baixarCSV, paraCSV } from '../lib/csv.js'
 import { formatarCompleto, formatarMinutos, mesAtual } from '../lib/tempo.js'
 import { useSolicitacoesDoMes } from '../data/useSolicitacoesDoMes.js'
 
-const COLUNAS = ['id', 'nome', 'trajeto', 'chamado', 'chegada', 'tempo', 'aberto']
-const CABECALHOS = { id: 'Nº', nome: 'Paciente', trajeto: 'Trajeto', chamado: 'Chamado', chegada: 'Chegada', tempo: 'Tempo', aberto: 'Em aberto' }
+const COLUNAS = ['id', 'nome', 'vaga', 'limite', 'chamado', 'chegada', 'tempo', 'aberto']
+const CABECALHOS = { id: 'Nº', nome: 'Paciente', vaga: 'Tipo de vaga', limite: 'Limite', chamado: 'Chamado', chegada: 'Chegada', tempo: 'Tempo', aberto: 'Em aberto' }
 
-// Linhas já formatadas para exportação (Brasília, ida/volta, "2h10", Sim/Não).
+// Linhas já formatadas para exportação (Brasília, "2h10", Sim/Não).
 export function linhasAtrasosCSV(linhas) {
   return linhas.map((l) => ({
-    id: l.id, nome: l.nome, trajeto: l.perna, chamado: formatarCompleto(l.chamado), chegada: formatarCompleto(l.chegada),
+    id: l.id, nome: l.nome, vaga: l.vaga, limite: formatarMinutos(l.limite), chamado: formatarCompleto(l.chamado), chegada: formatarCompleto(l.chegada),
     tempo: formatarMinutos(l.minutos), aberto: l.emAberto ? 'Sim' : 'Não',
   }))
 }
@@ -22,10 +22,9 @@ export default function Atrasos({ lista, config, destinos }) {
   const [mes, setMes] = useState(() => mesAtual())
   const { sols, carregando, erro } = useSolicitacoesDoMes(mes, lista, destinos)
   const porId = new Map(sols.map((s) => [s.id, s]))
-  const linhas = atrasos(sols, Date.now(), config.limite_atraso_min).map((a) => {
+  const linhas = atrasos(sols, Date.now(), config).map((a) => {
     const s = porId.get(a.id)
-    const t = trajetos(s).find((x) => x.perna === a.perna)
-    return { id: a.id, nome: s.nome, perna: a.perna, chamado: t.chamado, chegada: t.chegada, minutos: a.minutos, emAberto: a.emAberto }
+    return { ...a, nome: s.nome, chamado: s.h_cham, chegada: s.h_upa }
   })
   function exportar() {
     baixarCSV(`remocoes-atrasos-${mes}.csv`, csvAtrasos(linhas))
@@ -40,11 +39,11 @@ export default function Atrasos({ lista, config, destinos }) {
       </div>
       {linhas.length ? (
         <table className="stack">
-          <thead><tr><th>Nº</th><th>Paciente</th><th>Trajeto</th><th>Chamado</th><th>Chegada</th><th>Tempo</th></tr></thead>
+          <thead><tr><th>Nº</th><th>Paciente</th><th>Tipo de vaga</th><th>Limite</th><th>Chamado</th><th>Chegada</th><th>Tempo</th></tr></thead>
           <tbody>
             {linhas.map((l) => (
-              <tr key={`${l.id}-${l.perna}`}>
-                <td data-l="Nº">{l.id}</td><td data-l="Paciente">{l.nome}</td><td data-l="Trajeto">{l.perna}</td>
+              <tr key={l.id}>
+                <td data-l="Nº">{l.id}</td><td data-l="Paciente">{l.nome}</td><td data-l="Tipo de vaga">{l.vaga}</td><td data-l="Limite">{formatarMinutos(l.limite)}</td>
                 <td data-l="Chamado">{formatarCompleto(l.chamado)}</td>
                 <td data-l="Chegada">{l.emAberto ? <b style={{ color: 'var(--red)' }}>em aberto</b> : formatarCompleto(l.chegada)}</td>
                 <td data-l="Tempo">{formatarMinutos(l.minutos)}</td>
