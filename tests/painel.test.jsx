@@ -80,7 +80,16 @@ test('Layout prestador: título (2) Remoções já no primeiro render', () => {
   mockLista.v = [sol('REM-1'), sol('REM-2')]
   render(<Layout perfil="prestador" />)
   expect(document.title).toBe('(2) Remoções')
+  // Ajustes ficam no menu ☰; o ponto avisa que os alertas estão desligados.
+  const menu = screen.getByRole('button', { name: 'Menu, alertas desligados' })
+  expect(screen.queryByRole('button', { name: 'Ativar alertas' })).toBeNull()
+  fireEvent.click(menu)
+  expect(menu).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: 'Ativar alertas' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull()
+  expect(menu).toHaveFocus()
 })
 
 test('Layout upa: sem contador no título', () => {
