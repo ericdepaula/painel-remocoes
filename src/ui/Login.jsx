@@ -1,6 +1,7 @@
 // Tela de login (e-mail + senha) no visual de fieldset do protótipo.
 import { useState } from 'react'
 import { useAuth } from '../data/auth.jsx'
+import BotaoTema from './BotaoTema.jsx'
 
 export default function Login() {
   const { entrar } = useAuth()
@@ -18,7 +19,7 @@ export default function Login() {
 
   return (
     <>
-      <header className="topo"><div className="wrap topo-linha"><div className="marca"><span className="marca-sinal" aria-hidden="true" /><div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div></div></div></header>
+      <header className="topo"><div className="wrap topo-linha"><div className="marca"><span className="marca-sinal" aria-hidden="true" /><div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div></div><div className="perfil"><BotaoTema /></div></div></header>
       <main className="wrap login">
         <form onSubmit={enviar}>
           <fieldset>

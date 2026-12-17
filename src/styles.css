@@ -58,6 +58,7 @@ header.topo p{margin:2px 0 0;color:#CFD8DC;font-size:13px;letter-spacing:.02em}
 .perfil-nome{padding:4px 10px;border-radius:99px;background:rgb(255 255 255/.1);color:#E8EEF0;font-weight:500;white-space:nowrap}
 .perfil button{min-height:40px;padding:0 14px;background:transparent;color:#fff;border-color:rgb(255 255 255/.35)}
 .perfil button:hover{background:rgb(255 255 255/.12)}
+.perfil button.tema{width:44px;min-height:44px;padding:0;display:grid;place-items:center}
 .perfil select{min-height:44px;max-width:180px;padding:0 8px;background:var(--topo);color:#fff;border:1px solid rgb(255 255 255/.45);border-radius:8px;font-size:16px}
 .perfil select:hover{background:rgb(255 255 255/.12);border-color:#fff}
 .perfil select:focus-visible{outline:2px solid #fff;outline-offset:2px;border-color:#fff;box-shadow:none}
