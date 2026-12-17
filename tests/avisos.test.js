@@ -20,6 +20,10 @@ describe('classificar', () => {
     expect(classificar([h('iot', 'false', 'true')]).evento).toBe('critica')
     expect(classificar([h('h_cham2', null, T1)]).evento).toBe('retorno')
   })
+  it('Recebido do prestador é essencial', () => {
+    expect(classificar([h('h_confirm', null, T1)])).toMatchObject({ evento: 'confirmada', essencial: true })
+    expect(classificar([h('h_confirm2', null, T1)]).evento).toBe('confirmada')
+  })
   it('alteração comum não é essencial; metadados não contam', () => {
     expect(classificar([h('viat', null, 'X'), h('editado_por_nome', 'a', 'b')])).toEqual({ evento: 'alteracao', essencial: false, campos: ['viat'] })
     expect(classificar([h('editado_por_nome', 'a', 'b')])).toBeNull()

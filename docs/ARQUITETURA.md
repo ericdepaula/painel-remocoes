@@ -167,8 +167,8 @@ lidas, "Marcar todas como lidas" e toque no aviso para abrir a remoção. Funcio
 **De onde vem.** Não há tabela nova nem migration: os avisos são montados no navegador a partir do `historico`
 (0003), que todo perfil já lê. `buscarAvisos` traz até 500 linhas recentes de **outros** perfis (quem alterou não é
 avisado, como no push). `src/lib/avisos.js` agrupa as linhas de um mesmo salvamento (mesma ficha, mesmo `em`, mesmo
-perfil) num aviso só e classifica com as mesmas regras de `push_evento` (nova, crítica, retorno, finalizada, reaberta,
-alteração; correção em ficha já finalizada não avisa). O texto é o `montarMensagem` da Edge Function, importado direto,
+perfil) num aviso só e classifica com as mesmas regras de `push_evento` (nova, crítica, retorno, confirmada ("Recebido"
+do prestador), finalizada, reaberta, alteração; correção em ficha já finalizada não avisa). O texto é o `montarMensagem` da Edge Function, importado direto,
 para o sino e o celular dizerem a mesma coisa. Se mudar as regras do push, mude também `classificar` em `avisos.js`
 (testes em `tests/avisos.test.js`).
 

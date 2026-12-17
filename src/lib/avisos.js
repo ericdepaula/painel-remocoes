@@ -29,7 +29,10 @@ export function classificar(linhas, registro) {
   }
   const ligou = (c) => mud[c] && mud[c].valor_anterior !== 'true' && mud[c].valor_novo === 'true'
   if (ligou('iot') || ligou('vaga_zero')) return ok('critica')
-  if (mud.h_cham2 && mud.h_cham2.valor_anterior == null && mud.h_cham2.valor_novo != null) return ok('retorno')
+  const preencheu = (c) => mud[c] && mud[c].valor_anterior == null && mud[c].valor_novo != null
+  if (preencheu('h_cham2')) return ok('retorno')
+  // "Recebido" do prestador é essencial (decisão do Eric, 17/12/2026).
+  if (preencheu('h_confirm') || preencheu('h_confirm2')) return ok('confirmada')
   return { evento: 'alteracao', essencial: false, campos }
 }
 
