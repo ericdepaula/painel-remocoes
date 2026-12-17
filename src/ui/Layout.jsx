@@ -15,6 +15,7 @@ import Administracao from './Administracao.jsx'
 import AtivarAlertas, { alertasAtivos } from './AtivarAlertas.jsx'
 import { useAlertaSonoro } from './useAlertaSonoro.js'
 import { useCelular } from './useCelular.js'
+import BotaoTema from './BotaoTema.jsx'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
@@ -76,6 +77,7 @@ export default function Layout({ perfil }) {
           <div className="perfil">
             <span className="perfil-nome">{ROTULO[perfil]}</span>
             <AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} />
+            <BotaoTema />
             <button className="sair" onClick={sair}>Sair</button>
           </div>
         </div>
