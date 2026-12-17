@@ -64,6 +64,30 @@ header.topo p{margin:2px 0 0;color:#CFD8DC;font-size:13px;letter-spacing:.02em}
 .perfil select:focus-visible{outline:2px solid #fff;outline-offset:2px;border-color:#fff;box-shadow:none}
 .perfil select option{background:#fff;color:#1c2429}
 .perfil .hint{color:#D6DFE2;font-size:13px}
+/* sino de notificações */
+.sino{position:relative}
+.perfil button.sino-botao{position:relative;width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+.sino-conta{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--topo)}
+.sino-painel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--raio);box-shadow:0 10px 30px rgb(0 0 0/.25);text-align:left}
+.sino-topo{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.sino-topo h2{margin:0;font:700 18px/1.2 "Exo 2 Variable","Exo 2",sans-serif}
+.perfil .sino-painel button.sino-todas{min-height:40px;padding:0 10px;border:0;background:transparent;color:var(--pri);font-weight:600;font-size:14px}
+.perfil .sino-painel button.sino-todas:hover{background:var(--panel)}
+.sino-lista{list-style:none;margin:0;padding:6px;display:grid;gap:4px}
+.perfil .sino-painel button.sino-item{display:grid;gap:2px;width:100%;min-height:56px;padding:10px 12px 10px 24px;position:relative;border:0;border-radius:10px;background:transparent;color:var(--ink);text-align:left;font-weight:400}
+.perfil .sino-painel button.sino-item:hover{background:var(--panel)}
+.sino-item strong{font-size:15px}
+.sino-item span{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.sino-item small{font-size:12px;color:var(--mut)}
+.perfil .sino-painel button.sino-item.nova{background:color-mix(in srgb,var(--azul) 14%,transparent)}
+.sino-item.nova::before{content:"";position:absolute;left:9px;top:16px;width:8px;height:8px;border-radius:50%;background:var(--pri)}
+.sino-item.critica strong{color:var(--red)}
+.sino-item.nova small{color:var(--pri);font-weight:600}
+.sino-vazio{margin:0;padding:20px 16px;color:var(--mut);font-size:14px}
+@media (max-width:640px){
+  .sino{position:static}
+  .sino-painel{position:fixed;left:12px;right:12px;top:64px;width:auto;max-height:calc(100dvh - 80px)}
+}
 nav.abas{background:var(--topo-abas)}
 .abas-trilha{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .abas-trilha::-webkit-scrollbar{display:none}

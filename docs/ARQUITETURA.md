@@ -73,6 +73,7 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
 | Lista do painel (Acompanhamento e alertas) = só "Em andamento" + finalizadas nos últimos **35 dias** (`DIAS_PAINEL`), paginada de 1000 em 1000. O PostgREST corta respostas em 1000 linhas: carregar a tabela inteira truncaria os números em silêncio e pesaria no 4G do prestador | `src/data/useSolicitacoes.js` (`DIAS_PAINEL`), `api.buscarSolicitacoesDoPainel` |
 | Indicadores e Atrasos buscam a **competência inteira** no banco (paginado, `api.buscarSolicitacoesDoMes`) e sobrepõem as linhas do mesmo mês da lista do painel (tempo real; a mais nova prevalece) | `src/data/useSolicitacoesDoMes.js` (`mesclarDoMes`) |
+| Central de notificações (sino) | `src/lib/avisos.js` (regras), `src/ui/Notificacoes.jsx` (sino), `buscarAvisos` em `src/data/api.js`; sem tabela nova: lê o `historico` |
 | Push no celular | `0005_push.sql` (`push_inscricoes`, gatilho `t3_notificar_prestador`), `0006` e `0007_push_todos_perfis.sql` (`modo`, RPC `registrar_push`, `push_evento`; função `notificar_prestador` reescrita), `supabase/functions/notificar-prestador` (`mensagem.ts`, `index.ts`), `src/data/push.js`, `src/ui/AtivarAlertas.jsx`, `public/sw.js` |
 | Proteção de rotas por perfil | `src/App.jsx` (`RotaProtegida`) — conveniência; a segurança real é a RLS |
 | Leitura do perfil: uma vez por usuário (não a cada renovação do token); falha de rede mantém o perfil e tenta de novo (1 s, 2 s… até 30 s) com aviso na tela; só "consulta ok e sem linha em `perfis`" mostra "Conta sem perfil" + Sair | `src/data/auth.jsx` (`AuthProvider`), `src/App.jsx` (`Carregando`, `SemPerfil`) |
@@ -157,3 +158,24 @@ da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[
 Inscrições expiradas (404/410) são apagadas. Resposta 403 **não** apaga a inscrição (apagar faria o painel recriá-la e o
 push morreria em silêncio): a função registra no log "push recusado (403) … provável VAPID divergente". Veja OPERACAO,
 "Notas sobre push".
+
+## Central de notificações (sino)
+
+O sino no cabeçalho mostra, para qualquer perfil, os avisos dos últimos `DIAS_AVISOS` (3) dias, com contador de não
+lidas, "Marcar todas como lidas" e toque no aviso para abrir a remoção. Funciona mesmo sem push ativado.
+
+**De onde vem.** Não há tabela nova nem migration: os avisos são montados no navegador a partir do `historico`
+(0003), que todo perfil já lê. `buscarAvisos` traz até 500 linhas recentes de **outros** perfis (quem alterou não é
+avisado, como no push). `src/lib/avisos.js` agrupa as linhas de um mesmo salvamento (mesma ficha, mesmo `em`, mesmo
+perfil) num aviso só e classifica com as mesmas regras de `push_evento` (nova, crítica, retorno, finalizada, reaberta,
+alteração; correção em ficha já finalizada não avisa). O texto é o `montarMensagem` da Edge Function, importado direto,
+para o sino e o celular dizerem a mesma coisa. Se mudar as regras do push, mude também `classificar` em `avisos.js`
+(testes em `tests/avisos.test.js`).
+
+**Atualização.** O sino relê o histórico sempre que a lista do painel muda pelo tempo real (com 0,8 s de espera para
+juntar rajadas), então não abre canal próprio.
+
+**Lido / não lido.** Fica no aparelho (`localStorage`, chave `remocoes-avisos-lidos`), porque cada perfil é uma conta
+compartilhada pela equipe: o que um aparelho leu não some do sino de outro. Só ficam guardadas as chaves que ainda
+aparecem no sino. Avisos de fichas fora da lista do painel (finalizadas há mais de `DIAS_PAINEL` dias) aparecem, mas
+tocar neles não abre nada.
