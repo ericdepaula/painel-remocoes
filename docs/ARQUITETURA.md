@@ -158,6 +158,16 @@ alterações" / "Só o essencial"; padrão gestão `essencial`, demais `todas`; 
 da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação (ficam na tela até o toque, de propósito: a gestão
 acompanha por elas o que foi finalizado ou cancelado).
 
+**Avisos perdidos com o aparelho offline (0009).** O TTL guarda o push no serviço do Google/Apple, mas a Apple entrega só o
+**último** aviso quando o iPhone volta à rede (o Google entrega todos). Para todo aparelho ter o mesmo resultado, a Edge
+Function grava cada aviso essencial em `push_enviados` (`perfis` destino, `title`, `body`, `tag`; o mesmo texto do push, sem
+dado de paciente; linhas com mais de 1 dia são apagadas a cada envio) e manda no payload `envio` (id) e `pendentes`
+(`SUPABASE_URL` e `SUPABASE_ANON_KEY`, públicas). O service worker mostra o aviso recebido e chama a RPC
+`avisos_pendentes(endpoint, auth, desde)` (anon; prova de posse = `endpoint` + `auth` da inscrição), que devolve até 20
+essenciais das últimas 5 h para o perfil atual do dono, com id maior que o último já mostrado neste aparelho (guardado no
+Cache Storage do SW). Mostra cada um; o que chegar depois pelo próprio push (Android) troca o da mesma tag em silêncio.
+Primeiro push no aparelho só marca o ponto de partida. Falha na busca não avança o "visto": o próximo push tenta de novo.
+
 **Ao sair do sistema.** `sair()` (`src/data/auth.jsx`) chama `reduzirAoEssencial()` (`src/data/push.js`) antes de encerrar a
 sessão: se o aparelho tem permissão concedida, regrava a inscrição com `modo = 'essencial'` pela `registrar_push` (que precisa
 da sessão). O aparelho continua recebendo nova remoção, retorno, "Recebido", crítica, finalizada e reaberta, nunca as alterações comuns.

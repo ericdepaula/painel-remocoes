@@ -97,6 +97,10 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   vez, bloqueie as notificações do site no navegador/celular ou apague a linha em `push_inscricoes`.
 - Migration 0008 (aviso essencial do "Recebido"): aplicar a migration e publicar a função de novo (comando abaixo). Com só a
   migration, o aviso já chega como essencial, mas com o título genérico "Alteração – Prestador"; nada quebra em nenhuma ordem.
+- Migration 0009 (avisos perdidos iguais no iPhone e no Android): aplicar e publicar a função de novo. Qualquer ordem funciona:
+  sem a tabela, a função só registra "push_enviados falhou" no log e o push sai como antes. A função usa `SUPABASE_ANON_KEY`
+  (já existe em toda Edge Function); se o projeto desligar as chaves antigas (anon JWT), a busca de perdidos para de funcionar
+  sem quebrar o push.
 - O push nunca leva dado de paciente (nem nome, HD, destino "outro" ou valores): só tipo de evento, número da solicitação, destino
   cadastrado e nomes de campos alterados.
 - **Ordem de publicação:** migration 0007 → função `notificar-prestador` → frontend (Cloudflare), **na mesma sessão, um logo após o
