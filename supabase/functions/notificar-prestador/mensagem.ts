@@ -87,10 +87,7 @@ function rotulos(campos: string[]): string {
   return vistos.length > 3 ? `${mostra} +${vistos.length - 3}` : mostra
 }
 
-// Só estes ficam presos na tela até o usuário tocar; finalizada/reaberta somem como as comuns.
-const FIXAS = ['nova', 'retorno', 'critica']
-
-export function montarMensagem(p: Payload): { title: string; body: string; tag: string; discreta: boolean; fixa: boolean } {
+export function montarMensagem(p: Payload): { title: string; body: string; tag: string; discreta: boolean } {
   const r = p.record
   const recursoCurto = String(r.recurso ?? '').split(' – ')[0].trim() || '—'
   const destino = r.destino_nome || '—'
@@ -108,13 +105,13 @@ export function montarMensagem(p: Payload): { title: string; body: string; tag: 
       title = 'Remoção finalizada'
       body = `${r.id} · ${String(r.desf ?? '').split(' – ')[0].trim() || '—'}`
       break
+    case 'confirmada':
+      title = (p.campos ?? []).includes('h_confirm2') ? 'Retorno recebido pelo prestador' : 'Recebida pelo prestador'
+      break
     case 'reaberta': title = 'Remoção de volta em andamento'; body = `${r.id}`; break
     default:
       title = 'Alteração – ' + (AUTOR_NOME[p.autor] ?? p.autor)
       body = `${r.id} · ${rotulos(p.campos ?? [])}`
   }
-  return {
-    title, body, tag: p.essencial ? `${r.id}-${p.evento}` : `${r.id}`,
-    discreta: !p.essencial, fixa: p.essencial && FIXAS.includes(p.evento),
-  }
+  return { title, body, tag: p.essencial ? `${r.id}-${p.evento}` : `${r.id}`, discreta: !p.essencial }
 }

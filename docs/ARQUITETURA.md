@@ -123,6 +123,7 @@ três). O gatilho `notificar_prestador` (nome mantido; 0005, reescrito na 0007) 
 |---|---|---|
 | `nova` | solicitação criada | sim |
 | `retorno` | `h_cham2` passou de vazio a preenchido (prestador acionado para a volta) | sim |
+| `confirmada` | `h_confirm` ou `h_confirm2` passou de vazio a preenchido ("Recebido" do prestador; 0008) | sim |
 | `critica` | passou a ter IOT ou vaga zero | sim |
 | `finalizada` | `desf` saiu de "Em andamento" | sim |
 | `reaberta` | `desf` voltou a "Em andamento" | sim |
@@ -143,7 +144,8 @@ via `pg_net` (assíncrono, depois do commit). A Edge Function valida `x-webhook-
 (função pura, testada em `tests/push-mensagem.test.js`) e envia às inscrições de perfis ≠ autor cujo `modo` aceita o evento
 (`todas` recebe tudo; `essencial` só os eventos essenciais). `ROTULO_CURTO` em `mensagem.ts` espelha `ROTULOS` de
 `src/lib/campos.js`: **mantenha os dois em sincronia** (campo novo = rótulo nos dois). A `url` do clique é `/<perfil>` e a
-urgência é alta nos essenciais. Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
+urgência é alta nos essenciais. TTL: 24 h nos essenciais, 1 h nos discretos (celular sem internet recebe ao voltar, com o
+painel fechado). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
 
 **Inscrição.** `registrar_push(p_endpoint, p_p256dh, p_auth, p_modo)` serve a qualquer perfil e **move** a linha para quem
 chamou (o mesmo celular entrando com outra conta não duplica nem fica preso à conta antiga). No frontend (`AtivarAlertas`):
@@ -152,14 +154,12 @@ alterações" / "Só o essencial"; padrão gestão `essencial`, demais `todas`; 
 (`localStorage`, chave `remocoes-push-modo-<perfil>`). O alarme sonoro (`useAlertaSonoro`) continua só do prestador.
 
 **Service worker (`public/sw.js`).** `alteracao` é discreta: silenciosa (`silent: true`), sem `requireInteraction`, `renotify` nem vibração, com `tag` = id
-da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]`; só as **fixas**
-(`fixa: true` no payload: `nova`, `retorno` e `critica`) exigem interação e ficam na tela até o toque. `finalizada` e
-`reaberta` vibram mas o sistema pode recolhê-las (antes ficavam presas e se acumulavam, sobretudo na gestão). Payload sem
-`fixa` (função antiga) mantém o comportamento antigo: toda essencial fica fixa.
+da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação (ficam na tela até o toque, de propósito: a gestão
+acompanha por elas o que foi finalizado ou cancelado).
 
 **Ao sair do sistema.** `sair()` (`src/data/auth.jsx`) chama `reduzirAoEssencial()` (`src/data/push.js`) antes de encerrar a
 sessão: se o aparelho tem permissão concedida, regrava a inscrição com `modo = 'essencial'` pela `registrar_push` (que precisa
-da sessão). O aparelho continua recebendo nova remoção, retorno, crítica, finalizada e reaberta, nunca as alterações comuns.
+da sessão). O aparelho continua recebendo nova remoção, retorno, "Recebido", crítica, finalizada e reaberta, nunca as alterações comuns.
 O modo salvo do perfil no aparelho (`localStorage`) não muda: ao entrar de novo, a re-sincronização do painel volta ao modo
 escolhido. É melhor esforço com limite de 3 s: sem rede, a pessoa sai mesmo assim e a inscrição fica no modo anterior.
 

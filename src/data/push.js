@@ -81,7 +81,7 @@ export async function inscreverPush({ silencioso = false, modo = 'todas', perfil
 }
 
 // Ao sair do sistema: o aparelho continua inscrito, mas passa a receber só o essencial (nova remoção,
-// retorno, crítica, finalizada, reaberta). Não grava o modo no aparelho: ao entrar de novo, a
+// retorno, "Recebido", crítica, finalizada, reaberta). Não grava o modo no aparelho: ao entrar de novo, a
 // re-sincronização do painel volta ao modo escolhido pelo perfil. Melhor esforço, no máximo 3 s:
 // nunca impede o usuário de sair.
 export async function reduzirAoEssencial() {

@@ -1,7 +1,6 @@
 // Service worker do painel (spec 5.5): só notificações — não faz cache nem intercepta requisições.
 // "push": mostra a notificação enviada pela Edge Function notificar-prestador ({title, body, tag, discreta, url}).
-// Modo "essencial" (discreta ausente/false): renotifica e vibra; fica na tela até o usuário agir só se "fixa"
-// (nova, retorno, crítica). Payload antigo sem "fixa": toda essencial fica fixa, como antes.
+// Modo "essencial" (discreta ausente/false): fica na tela até o usuário agir, renotifica e vibra.
 // Modo "discreta" (alterações comuns): silenciosa (silent), sem exigir interação, sem renotificar nem vibrar, e
 // substitui a anterior da mesma ficha (mesma tag). Não promete sumir sozinha: o sistema decide quando removê-la.
 // (silent combinado com renotify ou vibrate lança erro; por isso a discreta nunca usa os dois.)
@@ -17,13 +16,12 @@ self.addEventListener('push', (event) => {
   try { dados = event.data ? event.data.json() : {} } catch { dados = { body: event.data && event.data.text() } }
   const titulo = dados.title || 'Nova remoção'
   const discreta = dados.discreta === true
-  const fixa = typeof dados.fixa === 'boolean' ? dados.fixa : !discreta
   const opcoesModo = discreta ? { silent: true } : { vibrate: [300, 100, 300, 100, 300] }
   event.waitUntil(self.registration.showNotification(titulo, {
     body: dados.body || '',
     tag: dados.tag,
     renotify: !discreta && Boolean(dados.tag),
-    requireInteraction: fixa,
+    requireInteraction: !discreta,
     ...opcoesModo,
     icon: '/icon-192.png',
     badge: '/badge-96.png', // branco sobre transparente (barra de notificações do Android)

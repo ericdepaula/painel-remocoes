@@ -84,7 +84,8 @@ Deno.serve(async (req) => {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify({ ...msg, url: urlDoPerfil(perfilDe.get(s.user_id as string)!) }),
-        { TTL: 3600, urgency: essencial ? 'high' : 'normal' },
+        // Celular sem internet: o serviço de push guarda e entrega quando ele voltar, até 24 h (essencial) ou 1 h.
+        { TTL: essencial ? 86400 : 3600, urgency: essencial ? 'high' : 'normal' },
       )
       enviados++
     } catch (e) {

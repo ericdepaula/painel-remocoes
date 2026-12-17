@@ -93,10 +93,10 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   alterações" / "Só o essencial" é por aparelho (padrão: gestão só o essencial; UPA e prestador todas). Se um perfil não recebe,
   confira se a inscrição dele existe e o `modo`: `select user_id, modo from public.push_inscricoes;`. No iPhone o
   push só funciona com o painel instalado na tela de início.
-- Sair do sistema deixa o aparelho inscrito, mas só no essencial (nova, retorno, crítica, finalizada, reaberta). Para parar de
+- Sair do sistema deixa o aparelho inscrito, mas só no essencial (nova, retorno, confirmada, crítica, finalizada, reaberta). Para parar de
   vez, bloqueie as notificações do site no navegador/celular ou apague a linha em `push_inscricoes`.
-- Mudanças em `mensagem.ts` (ex.: o campo `fixa`) só valem depois de publicar a função de novo (comando abaixo). Até lá, o
-  service worker novo cai no comportamento antigo, sem quebrar nada.
+- Migration 0008 (aviso essencial do "Recebido"): aplicar a migration e publicar a função de novo (comando abaixo). Com só a
+  migration, o aviso já chega como essencial, mas com o título genérico "Alteração – Prestador"; nada quebra em nenhuma ordem.
 - O push nunca leva dado de paciente (nem nome, HD, destino "outro" ou valores): só tipo de evento, número da solicitação, destino
   cadastrado e nomes de campos alterados.
 - **Ordem de publicação:** migration 0007 → função `notificar-prestador` → frontend (Cloudflare), **na mesma sessão, um logo após o
@@ -196,7 +196,7 @@ Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel 
       "REM-… · confirmação de recebimento" (modo todas); o prestador não.
     - Prestador edita um campo (ex.: viatura) -> UPA recebe aviso **discreto** (chega em silêncio: sem som, sem vibrar e sem exigir interação); um segundo
       aviso da mesma solicitação **substitui** o anterior.
-    - Gestão em "Só o essencial": não recebe o aviso discreto, mas recebe nova, retorno, crítica, finalizada e reaberta.
+    - Gestão em "Só o essencial": não recebe o aviso discreto, mas recebe nova, retorno, confirmada ("Recebido"), crítica, finalizada e reaberta.
       Trocar para "Todas as alterações" e repetir: passa a receber.
     - Salvar o formulário sem mudar nada -> nenhum push. Finalizar o desfecho -> "finalizada" (essencial) para os outros perfis.
     - Gestão reabre uma ficha finalizada (janela de correção de 24 h) e a UPA corrige -> nenhum push.
