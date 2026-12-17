@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
+vi.mock('../src/ui/Notificacoes.jsx', () => ({ default: () => null }))
 vi.mock('../src/data/api.js', () => ({ confirmarRecebimento: vi.fn().mockResolvedValue({}) }))
 import { confirmarRecebimento } from '../src/data/api.js'
 import Painel from '../src/ui/Painel.jsx'

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
+vi.mock('../src/ui/Notificacoes.jsx', () => ({ default: () => null }))
 vi.mock('../src/data/auth.jsx', () => ({ useAuth: vi.fn(), AuthProvider: ({ children }) => children }))
 vi.mock('../src/data/useSolicitacoes.js', () => ({ useSolicitacoes: () => ({ lista: [], config: null, destinos: [] }) }))
 import { useAuth } from '../src/data/auth.jsx'

@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
+vi.mock('../src/ui/Notificacoes.jsx', () => ({ default: () => null }))
 vi.mock('../src/data/auth.jsx', () => ({ useAuth: () => ({ sair: vi.fn() }) }))
 vi.mock('../src/data/useSolicitacoes.js', () => ({
   useSolicitacoes: () => ({ lista: [], config: null, destinos: [], recarregar: vi.fn() }),
