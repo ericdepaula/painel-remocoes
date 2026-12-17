@@ -1,4 +1,4 @@
--- Testes pgTAP da migration 0008_franquia_por_competencia: a franquia do mês é congelada no
+-- Testes pgTAP da migration 0010_franquia_por_competencia: a franquia do mês é congelada no
 -- primeiro fechamento e não muda com nova alteração da config nem com reabertura e novo fechamento.
 
 create or replace function tests.test_franquia_congelada_no_fechamento() returns setof text

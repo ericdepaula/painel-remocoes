@@ -124,6 +124,7 @@ três). O gatilho `notificar_prestador` (nome mantido; 0005, reescrito na 0007) 
 |---|---|---|
 | `nova` | solicitação criada | sim |
 | `retorno` | `h_cham2` passou de vazio a preenchido (prestador acionado para a volta) | sim |
+| `confirmada` | `h_confirm` ou `h_confirm2` passou de vazio a preenchido ("Recebido" do prestador; 0008) | sim |
 | `critica` | passou a ter IOT ou vaga zero | sim |
 | `finalizada` | `desf` saiu de "Em andamento" | sim |
 | `reaberta` | `desf` voltou a "Em andamento" | sim |
@@ -144,7 +145,8 @@ via `pg_net` (assíncrono, depois do commit). A Edge Function valida `x-webhook-
 (função pura, testada em `tests/push-mensagem.test.js`) e envia às inscrições de perfis ≠ autor cujo `modo` aceita o evento
 (`todas` recebe tudo; `essencial` só os eventos essenciais). `ROTULO_CURTO` em `mensagem.ts` espelha `ROTULOS` de
 `src/lib/campos.js`: **mantenha os dois em sincronia** (campo novo = rótulo nos dois). A `url` do clique é `/<perfil>` e a
-urgência é alta nos essenciais. Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
+urgência é alta nos essenciais. TTL: 5 h nos essenciais, 1 h nos discretos (celular sem internet recebe ao voltar, com o
+painel fechado). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
 
 **Inscrição.** `registrar_push(p_endpoint, p_p256dh, p_auth, p_modo)` serve a qualquer perfil e **move** a linha para quem
 chamou (o mesmo celular entrando com outra conta não duplica nem fica preso à conta antiga). No frontend (`AtivarAlertas`):
@@ -153,7 +155,28 @@ alterações" / "Só o essencial"; padrão gestão `essencial`, demais `todas`; 
 (`localStorage`, chave `remocoes-push-modo-<perfil>`). O alarme sonoro (`useAlertaSonoro`) continua só do prestador.
 
 **Service worker (`public/sw.js`).** `alteracao` é discreta: silenciosa (`silent: true`), sem `requireInteraction`, `renotify` nem vibração, com `tag` = id
-da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação.
+da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação (ficam na tela até o toque, de propósito: a gestão
+acompanha por elas o que foi finalizado ou cancelado).
+
+**Avisos perdidos com o aparelho offline (0009).** O TTL guarda o push no serviço do Google/Apple, mas a Apple entrega só o
+**último** aviso quando o iPhone volta à rede (o Google entrega todos). Para todo aparelho ter o mesmo resultado, a Edge
+Function grava cada aviso essencial em `push_enviados` (`perfis` destino, `title`, `body`, `tag`; o mesmo texto do push, sem
+dado de paciente; linhas com mais de 1 dia são apagadas a cada envio) e manda no payload `envio` (id) e `pendentes`
+(`SUPABASE_URL` e `SUPABASE_ANON_KEY`, públicas). O service worker mostra o aviso recebido e chama a RPC
+`avisos_pendentes(endpoint, auth, desde)` (anon; prova de posse = `endpoint` + `auth` da inscrição), que devolve até 20
+essenciais das últimas 5 h para o perfil atual do dono, com id maior que o último já mostrado neste aparelho (guardado no
+Cache Storage do SW). Mostra cada um; o que chegar depois pelo próprio push (Android) troca o da mesma tag em silêncio.
+Primeiro push no aparelho só marca o ponto de partida. Falha na busca não avança o "visto": o próximo push tenta de novo.
+
+**Ao sair do sistema.** `sair()` (`src/data/auth.jsx`) chama `reduzirAoEssencial()` (`src/data/push.js`) antes de encerrar a
+sessão: se o aparelho tem permissão concedida, regrava a inscrição com `modo = 'essencial'` pela `registrar_push` (que precisa
+da sessão). O aparelho continua recebendo nova remoção, retorno, "Recebido", crítica, finalizada e reaberta, nunca as alterações comuns.
+O modo salvo do perfil no aparelho (`localStorage`) não muda: ao entrar de novo, a re-sincronização do painel volta ao modo
+escolhido. É melhor esforço com limite de 3 s: sem rede, a pessoa sai mesmo assim e a inscrição fica no modo anterior.
+
+**Falha ao ativar.** Erro do push service ou da RPC (ao clicar ou na re-sincronização ao abrir) aparece na tela: "Não foi
+possível ativar as notificações…". O seletor de modo some (permissão concedida não prova que o aparelho está inscrito) e
+volta o botão de ativar; o prestador com som já ativo ganha "Tentar de novo".
 
 Inscrições expiradas (404/410) são apagadas. Resposta 403 **não** apaga a inscrição (apagar faria o painel recriá-la e o
 push morreria em silêncio): a função registra no log "push recusado (403) … provável VAPID divergente". Veja OPERACAO,

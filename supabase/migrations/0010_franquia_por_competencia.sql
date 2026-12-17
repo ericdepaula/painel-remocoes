@@ -1,4 +1,4 @@
--- 0008_franquia_por_competencia: a franquia de cada mês fica congelada quando o mês é fechado.
+-- 0010_franquia_por_competencia: a franquia de cada mês fica congelada quando o mês é fechado.
 -- Antes, os Indicadores usavam sempre config.franquia: mudar o limite hoje recalculava meses antigos.
 -- - competencias.franquia: null enquanto o mês está aberto (a tela usa config.franquia);
 --   gravada no primeiro fechamento e mantida em reaberturas e novos fechamentos.

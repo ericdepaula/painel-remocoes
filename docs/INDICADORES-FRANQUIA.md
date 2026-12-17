@@ -7,7 +7,7 @@ Como a tela **Indicadores** chega ao número "X de Y trajetos executados no mês
 | Peça | Onde | O que faz |
 |---|---|---|
 | Limite do mês aberto (Y) | tabela `config`, coluna `franquia` (padrão 400) | Vale para o mês em curso e para meses ainda não fechados. |
-| Limite do mês fechado (Y) | tabela `competencias`, coluna `franquia` (migration 0008) | Gravada pelo gatilho `congelar_franquia` no **primeiro** fechamento do mês; reabrir e fechar de novo não muda. |
+| Limite do mês fechado (Y) | tabela `competencias`, coluna `franquia` (migration 0010) | Gravada pelo gatilho `congelar_franquia` no **primeiro** fechamento do mês; reabrir e fechar de novo não muda. |
 | Trajetos do mês | `buscarChegadasDoMes` (`src/data/api.js`) + lista ao vivo, em `src/data/useFranquiaDoMes.js` | Busca toda solicitação com `h_upa`, `h_busca`, `h_dest` ou `h_ret` dentro do mês, **de qualquer competência**. |
 | Contagem (X) | `contaFranquia(linhas, mes)` / `trajetos` (`src/lib/trajetos.js`) | Feita no navegador; não há view nem função SQL para isso. |
 | Excedentes e % | `calcularIndicadores` (`src/lib/indicadores.js`) e `Indicadores.jsx` | `excedentes = max(0, X − Y)`; `% = arredondar(X ÷ Y × 100)`. |
@@ -43,6 +43,6 @@ A porcentagem fica no centro, numa pílula com fundo próprio para ser legível 
 
 ## Publicação
 
-A migration `0008_franquia_por_competencia.sql` precisa ser aplicada no banco de produção
+A migration `0010_franquia_por_competencia.sql` precisa ser aplicada no banco de produção
 (`node scripts/db.mjs push --env .env.producao`). Sem ela a tela funciona, mas usa `config.franquia` para todos os meses.
 Meses que já estavam fechados recebem a franquia da `config` do momento da migration.

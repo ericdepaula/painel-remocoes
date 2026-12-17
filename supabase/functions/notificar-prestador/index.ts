@@ -7,6 +7,9 @@
 // A notificação NÃO leva nome do paciente, HD nem valor de campo (aparece na tela bloqueada): só
 // "<id> · <recurso curto> · <destino>" ou nomes de campos, e o destino nunca é o destino_outro (em
 // "Alta para casa" é o endereço do paciente): vem do cadastro de destinos ou "Domicílio"/"Outro destino".
+// Essenciais são gravados em push_enviados (migration 0009) e o payload leva o id ("envio") e onde buscar os
+// perdidos ("pendentes": URL do projeto e chave anon, ambas públicas): o service worker mostra o que o
+// serviço de push descartou com o aparelho offline (a Apple guarda só o último aviso).
 // Inscrições que respondem 404/410 (expiradas) são apagadas; o painel refaz a inscrição ao abrir.
 // 403 NÃO apaga: quase sempre é chave VAPID da função diferente da VITE_VAPID_PUBLIC_KEY do painel;
 // apagar faria o painel recriar a linha e o push morrer em silêncio. Fica um erro explícito no log.
@@ -70,6 +73,17 @@ Deno.serve(async (req) => {
   const inscricoes = (todas ?? []).filter((s) => aceita(s.modo ?? 'todas', essencial))
   if (!inscricoes.length) return json(200, { ok: true, enviados: 0 })
 
+  // Registro do essencial para quem estava offline (falha aqui não impede o push).
+  let extra: Record<string, unknown> = {}
+  if (essencial) {
+    const { data: env, error: e3 } = await supabase.from('push_enviados')
+      .insert({ perfis: perfisDestino(payload.autor!), title: msg.title, body: msg.body, tag: msg.tag })
+      .select('id').single()
+    if (e3) console.error('push_enviados falhou', e3.message)
+    else extra = { envio: env.id, pendentes: { url: Deno.env.get('SUPABASE_URL'), apikey: Deno.env.get('SUPABASE_ANON_KEY') } }
+    await supabase.from('push_enviados').delete().lt('criado_em', new Date(Date.now() - 864e5).toISOString())
+  }
+
   webpush.setVapidDetails(
     Deno.env.get('VAPID_SUBJECT')!,
     Deno.env.get('VAPID_PUBLIC_KEY')!,
@@ -83,8 +97,9 @@ Deno.serve(async (req) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ ...msg, url: urlDoPerfil(perfilDe.get(s.user_id as string)!) }),
-        { TTL: 3600, urgency: essencial ? 'high' : 'normal' },
+        JSON.stringify({ ...msg, ...extra, url: urlDoPerfil(perfilDe.get(s.user_id as string)!) }),
+        // Celular sem internet: o serviço de push guarda e entrega quando ele voltar, até 5 h (essencial) ou 1 h.
+        { TTL: essencial ? 18000 : 3600, urgency: essencial ? 'high' : 'normal' },
       )
       enviados++
     } catch (e) {

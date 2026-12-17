@@ -105,6 +105,9 @@ export function montarMensagem(p: Payload): { title: string; body: string; tag: 
       title = 'Remoção finalizada'
       body = `${r.id} · ${String(r.desf ?? '').split(' – ')[0].trim() || '—'}`
       break
+    case 'confirmada':
+      title = (p.campos ?? []).includes('h_confirm2') ? 'Retorno recebido pelo prestador' : 'Recebida pelo prestador'
+      break
     case 'reaberta': title = 'Remoção de volta em andamento'; body = `${r.id}`; break
     default:
       title = 'Alteração – ' + (AUTOR_NOME[p.autor] ?? p.autor)

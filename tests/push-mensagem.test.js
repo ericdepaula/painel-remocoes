@@ -78,3 +78,15 @@ describe('montarMensagem', () => {
     expect(JSON.stringify(m)).not.toMatch(/Sigiloso|Infarto|Rua A/);
   });
 });
+
+describe('confirmada (Recebido do prestador)', () => {
+  const rec = { id: 'REM-7', recurso: 'USB – Suporte básico', destino_nome: 'Hospital X' };
+  it('ida: título, corpo padrão e essencial', () => {
+    const m = montarMensagem({ autor: 'prestador', evento: 'confirmada', essencial: true, campos: ['h_confirm'], record: rec });
+    expect(m).toEqual({ title: 'Recebida pelo prestador', body: 'REM-7 · USB · Hospital X', tag: 'REM-7-confirmada', discreta: false });
+  });
+  it('retorno: título próprio', () => {
+    const m = montarMensagem({ autor: 'prestador', evento: 'confirmada', essencial: true, campos: ['h_confirm2'], record: rec });
+    expect(m.title).toBe('Retorno recebido pelo prestador');
+  });
+});

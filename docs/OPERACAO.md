@@ -50,7 +50,7 @@ Authentication (a linha de `perfis` some junto).
 - **Franquia e limites** (400 remoções, 120 min de atraso, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
   `update public.config set franquia = 450 where id = 1;`
   A mudança vale para o mês aberto. Mês fechado guarda a franquia que valia quando foi fechado pela primeira vez
-  (`competencias.franquia`, migration 0008). Para corrigir a de um mês fechado: `update public.competencias set franquia = 450 where mes = '2026-11';`
+  (`competencias.franquia`, migration 0010). Para corrigir a de um mês fechado: `update public.competencias set franquia = 450 where mes = '2026-11';`
 
 ## O que aparece no Acompanhamento
 
@@ -95,6 +95,14 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   alterações" / "Só o essencial" é por aparelho (padrão: gestão só o essencial; UPA e prestador todas). Se um perfil não recebe,
   confira se a inscrição dele existe e o `modo`: `select user_id, modo from public.push_inscricoes;`. No iPhone o
   push só funciona com o painel instalado na tela de início.
+- Sair do sistema deixa o aparelho inscrito, mas só no essencial (nova, retorno, confirmada, crítica, finalizada, reaberta). Para parar de
+  vez, bloqueie as notificações do site no navegador/celular ou apague a linha em `push_inscricoes`.
+- Migration 0008 (aviso essencial do "Recebido"): aplicar a migration e publicar a função de novo (comando abaixo). Com só a
+  migration, o aviso já chega como essencial, mas com o título genérico "Alteração – Prestador"; nada quebra em nenhuma ordem.
+- Migration 0009 (avisos perdidos iguais no iPhone e no Android): aplicar e publicar a função de novo. Qualquer ordem funciona:
+  sem a tabela, a função só registra "push_enviados falhou" no log e o push sai como antes. A função usa `SUPABASE_ANON_KEY`
+  (já existe em toda Edge Function); se o projeto desligar as chaves antigas (anon JWT), a busca de perdidos para de funcionar
+  sem quebrar o push.
 - O push nunca leva dado de paciente (nem nome, HD, destino "outro" ou valores): só tipo de evento, número da solicitação, destino
   cadastrado e nomes de campos alterados.
 - **Ordem de publicação:** migration 0007 → função `notificar-prestador` → frontend (Cloudflare), **na mesma sessão, um logo após o
@@ -194,7 +202,7 @@ Dois aparelhos: computador = UPA; celular Android = prestador (instale o painel 
       "REM-… · confirmação de recebimento" (modo todas); o prestador não.
     - Prestador edita um campo (ex.: viatura) -> UPA recebe aviso **discreto** (chega em silêncio: sem som, sem vibrar e sem exigir interação); um segundo
       aviso da mesma solicitação **substitui** o anterior.
-    - Gestão em "Só o essencial": não recebe o aviso discreto, mas recebe nova, retorno, crítica, finalizada e reaberta.
+    - Gestão em "Só o essencial": não recebe o aviso discreto, mas recebe nova, retorno, confirmada ("Recebido"), crítica, finalizada e reaberta.
       Trocar para "Todas as alterações" e repetir: passa a receber.
     - Salvar o formulário sem mudar nada -> nenhum push. Finalizar o desfecho -> "finalizada" (essencial) para os outros perfis.
     - Gestão reabre uma ficha finalizada (janela de correção de 24 h) e a UPA corrige -> nenhum push.

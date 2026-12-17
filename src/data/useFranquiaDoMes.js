@@ -11,7 +11,7 @@ export function useFranquiaDoMes(mes, lista) {
   useEffect(() => {
     if (!/^\d{4}-\d{2}$/.test(mes || '')) return undefined
     let vivo = true
-    // Limite sem a coluna (migration 0008 ainda não aplicada) ou com erro: cai para config.franquia.
+    // Limite sem a coluna (migration 0010 ainda não aplicada) ou com erro: cai para config.franquia.
     Promise.all([buscarChegadasDoMes(mes), franquiaDoMes(mes).catch(() => null)]).then(
       ([linhas, limite]) => { if (vivo) setBusca({ mes, linhas, limite, erro: null }) },
       (e) => { if (vivo) setBusca({ mes, ...VAZIO, erro: e?.message || 'Falha ao carregar a franquia do mês' }) },

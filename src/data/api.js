@@ -78,7 +78,7 @@ export async function buscarChegadasDoMes(mes) {
       .or(['h_upa', 'h_busca', 'h_dest', 'h_ret'].map((c) => `and(${c}.gte."${ini}",${c}.lt."${fim}")`).join(','))
       .order('id').range(de, ate))
 }
-// Franquia congelada no fechamento do mês (migration 0008); null se o mês está aberto ou ainda não existe.
+// Franquia congelada no fechamento do mês (migration 0010); null se o mês está aberto ou ainda não existe.
 export async function franquiaDoMes(mes) {
   const linha = ok(await supabase.from('competencias').select('franquia').eq('mes', mes).maybeSingle())
   return linha?.franquia ?? null
