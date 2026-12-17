@@ -10,6 +10,10 @@ describe('trajetos', () => {
       .toEqual([{ perna: 'ida', chamado: min(0), chegada: min(10) }, { perna: 'volta', chamado: min(100), chegada: min(120) }]);
     expect(trajetos({ tipo: 'Transferência', h_cham: min(0), h_cham2: min(5) })).toHaveLength(1);
   });
+  it('volta com chegada registrada conta mesmo sem h_cham2', () => {
+    expect(contaFranquia([{ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }])).toBe(2);
+    expect(atrasos([{ id: 'R', tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }], t0, 120)).toEqual([]);
+  });
   it('contaFranquia', () => {
     expect(contaFranquia([
       { tipo: 'Avaliação (ida e volta)', h_cham: min(0), h_upa: min(5), h_cham2: min(50), h_busca: min(60) },

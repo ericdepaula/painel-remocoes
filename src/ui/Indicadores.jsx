@@ -30,6 +30,7 @@ export default function Indicadores({ lista, config, destinos }) {
   ]
   const mx = Math.max(1, ...ind.tempos.map((t) => t.minutos || 0))
   const { executadas, limite, excedentes } = ind.franquia
+  const uso = limite ? Math.round((executadas / limite) * 100) : null
   const desfechos = { 'Concluída': ind.concluidas, 'Negado – retorno': ind.negadas, Cancelada: ind.canceladas, 'Em andamento': ind.andamento }
   return (
     <section>
@@ -49,7 +50,10 @@ export default function Indicadores({ lista, config, destinos }) {
           ))}
         </div>
         <div className="box"><h3>Franquia contratual de remoções</h3>
-          <div className="franq"><i style={{ width: `${Math.min(100, limite ? (executadas / limite) * 100 : 0)}%` }} /></div>
+          <div className="franq" role="meter" aria-label="Uso da franquia mensal" aria-valuemin={0} aria-valuemax={limite || 0} aria-valuenow={executadas} aria-valuetext={uso == null ? 'sem franquia definida' : `${uso}% da franquia usada`}>
+            <i className={excedentes > 0 ? 'r' : ''} style={{ width: `${Math.min(100, uso ?? 0)}%` }} />
+            <span><b>{uso == null ? '—' : `${uso}%`}</b></span>
+          </div>
           <p>{executadas} de {limite} trajetos executados na competência{excedentes > 0 && <> · <b style={{ color: 'var(--red)' }}>{excedentes} excedentes</b></>}.</p>
           <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2. Conta como executado o trajeto com chegada da ambulância registrada. Canceladas antes da chegada não entram na contagem.</p>
         </div>

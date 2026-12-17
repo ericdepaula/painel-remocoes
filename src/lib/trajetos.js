@@ -3,7 +3,8 @@ import { ehIdaVolta } from './campos.js';
 
 export function trajetos(sol) {
   const t = [{ perna: 'ida', chamado: sol.h_cham, chegada: sol.h_upa }];
-  if (ehIdaVolta(sol.tipo) && sol.h_cham2) t.push({ perna: 'volta', chamado: sol.h_cham2, chegada: sol.h_busca });
+  // A volta existe se foi pedida (h_cham2) OU se a chegada já foi registrada (h_busca), mesmo sem o pedido anotado.
+  if (ehIdaVolta(sol.tipo) && (sol.h_cham2 || sol.h_busca)) t.push({ perna: 'volta', chamado: sol.h_cham2, chegada: sol.h_busca });
   return t;
 }
 

@@ -186,8 +186,12 @@ tr.row{cursor:pointer}tr.row td{transition:background-color .15s}tr.row:hover td
 .brow{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .brow i{display:block;height:12px;border-radius:99px;background:var(--pri)}
 .brow i.r{background:var(--red)}
-.franq{height:20px;border-radius:99px;background:var(--panel);overflow:hidden;margin:8px 0}
+.franq{position:relative;height:24px;border-radius:99px;background:var(--panel);overflow:hidden;margin:8px 0}
 .franq i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--azul),var(--pri))}
+.franq i.r{background:var(--red)}
+/* % no centro, numa pílula com fundo próprio: legível com a barra cheia, vazia ou no meio */
+.franq span{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.franq span b{padding:0 8px;border-radius:99px;background:var(--card);color:var(--ink);font-size:13px;line-height:18px;font-variant-numeric:tabular-nums}
 
 /* ---------- alertas no painel (vermelho só aqui) ---------- */
 tr.critico td,tr.atrasado td{background:color-mix(in srgb,var(--red) 10%,var(--card))}

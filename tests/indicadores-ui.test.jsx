@@ -27,6 +27,7 @@ test('franquia em trajetos: 3 de 2, 1 excedentes', () => {
   render(<Indicadores lista={lista} config={config} />)
   expect(screen.getByText(/3 de 2 trajetos/)).toBeInTheDocument()
   expect(screen.getByText(/1 excedentes/)).toBeInTheDocument()
+  expect(screen.getByText('150%')).toBeInTheDocument()
   expect(screen.getByLabelText('Competência')).toHaveValue('2026-12')
 })
 
