@@ -72,3 +72,8 @@ export async function listarHistoricoDoMes(mes) {
     supabase.from('historico').select('*, solicitacoes!inner(competencia)').eq('solicitacoes.competencia', mes).order('id').range(de, ate))
   return linhas.map(({ solicitacoes, ...h }) => h)
 }
+// Sino de notificações: alterações recentes feitas pelos OUTROS perfis (quem alterou não é avisado).
+export async function buscarAvisos(meuPerfil, desdeIso) {
+  return ok(await supabase.from('historico').select('solicitacao_id, campo, valor_anterior, valor_novo, perfil, em')
+    .neq('perfil', meuPerfil).gte('em', desdeIso).order('em', { ascending: false }).limit(500))
+}
