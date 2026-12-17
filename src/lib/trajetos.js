@@ -1,5 +1,6 @@
 // Trajetos (ida/volta), contagem da franquia e atrasos (spec 5.10).
 import { ehIdaVolta } from './campos.js';
+import { mesAtual } from './tempo.js';
 
 export function trajetos(sol) {
   const t = [{ perna: 'ida', chamado: sol.h_cham, chegada: sol.h_upa }];
@@ -8,9 +9,10 @@ export function trajetos(sol) {
   return t;
 }
 
-// Cada trajeto com chegada registrada conta como uma remoção executada.
-export function contaFranquia(sols) {
-  return sols.reduce((n, s) => n + trajetos(s).filter((t) => t.chegada).length, 0);
+// Cada trajeto com chegada registrada conta como uma remoção executada; com `mes`, só os que chegaram nesse mês (Brasília).
+export function contaFranquia(sols, mes) {
+  const conta = (t) => t.chegada && (!mes || mesAtual(new Date(t.chegada)) === mes);
+  return sols.reduce((n, s) => n + trajetos(s).filter(conta).length, 0);
 }
 
 // Atraso = diferença bruta (ms) estritamente maior que o limite; só `minutos` é arredondado. Sem chegada: conta até agora (emAberto).

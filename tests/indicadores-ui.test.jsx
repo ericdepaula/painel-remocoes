@@ -3,8 +3,8 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
 
-vi.mock('../src/data/api.js', () => ({ buscarSolicitacoesDoMes: vi.fn() }))
-import { buscarSolicitacoesDoMes } from '../src/data/api.js'
+vi.mock('../src/data/api.js', () => ({ buscarSolicitacoesDoMes: vi.fn(), buscarChegadasDoMes: vi.fn(), franquiaDoMes: vi.fn() }))
+import { buscarSolicitacoesDoMes, buscarChegadasDoMes, franquiaDoMes } from '../src/data/api.js'
 import Indicadores from '../src/ui/Indicadores.jsx'
 import Atrasos from '../src/ui/Atrasos.jsx'
 
@@ -15,6 +15,8 @@ const base = { desf: 'Concluída – paciente entregue no destino', nome: 'Maria
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(AGORA)
   buscarSolicitacoesDoMes.mockReset().mockResolvedValue([])
+  buscarChegadasDoMes.mockReset().mockResolvedValue([])
+  franquiaDoMes.mockReset().mockResolvedValue(null)
 })
 afterEach(() => vi.useRealTimers())
 
@@ -73,6 +75,21 @@ test('trocar a competência busca o mês escolhido; a lista em tempo real preval
   fireEvent.change(screen.getByLabelText('Competência'), { target: { value: '2026-11' } })
   expect(await screen.findByText('Hosp Sete')).toBeInTheDocument() // negado por destino, nome pelo cadastro
   expect(buscarSolicitacoesDoMes).toHaveBeenLastCalledWith('2026-11')
+})
+
+test('franquia: trajeto conta no mês da chegada, mesmo de outra competência', async () => {
+  // Exame aberto em novembro: ida em 30/11 (conta em novembro), volta em 01/12 (conta em dezembro).
+  buscarChegadasDoMes.mockResolvedValue([{ ...base, id: 'X', competencia: '2026-11', tipo: 'Exame (ida e volta)',
+    h_cham: '2026-11-30T20:00:00Z', h_upa: '2026-11-30T20:30:00Z', h_cham2: '2026-12-01T12:00:00Z', h_busca: '2026-12-01T12:30:00Z' }])
+  render(<Indicadores lista={[]} config={config} destinos={[]} />)
+  expect(await screen.findByText(/1 de 2 trajetos executados no mês/)).toBeInTheDocument()
+  expect(buscarChegadasDoMes).toHaveBeenCalledWith('2026-12')
+})
+
+test('franquia congelada no fechamento prevalece sobre a da config', async () => {
+  franquiaDoMes.mockResolvedValue(10)
+  render(<Indicadores lista={[]} config={config} destinos={[]} />)
+  expect(await screen.findByText(/0 de 10 trajetos.*congelada/)).toBeInTheDocument()
 })
 
 test('atrasos usam as linhas do mês vindas do banco', async () => {

@@ -10,6 +10,12 @@ describe('trajetos', () => {
       .toEqual([{ perna: 'ida', chamado: min(0), chegada: min(10) }, { perna: 'volta', chamado: min(100), chegada: min(120) }]);
     expect(trajetos({ tipo: 'Transferência', h_cham: min(0), h_cham2: min(5) })).toHaveLength(1);
   });
+  it('contaFranquia com mês: conta pela chegada em Brasília', () => {
+    // 01/12 02:00 UTC = 30/11 23:00 em Brasília
+    const s = { tipo: 'Transferência', h_cham: '2026-12-01T01:00:00Z', h_upa: '2026-12-01T02:00:00Z' };
+    expect(contaFranquia([s], '2026-11')).toBe(1);
+    expect(contaFranquia([s], '2026-12')).toBe(0);
+  });
   it('volta com chegada registrada conta mesmo sem h_cham2', () => {
     expect(contaFranquia([{ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }])).toBe(2);
     expect(atrasos([{ id: 'R', tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }], t0, 120)).toEqual([]);

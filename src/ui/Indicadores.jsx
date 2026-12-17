@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { calcularIndicadores } from '../lib/indicadores.js'
 import { useSolicitacoesDoMes } from '../data/useSolicitacoesDoMes.js'
+import { useFranquiaDoMes } from '../data/useFranquiaDoMes.js'
 import { formatarMinutos, mesAtual } from '../lib/tempo.js'
 
 function Barras({ dados, vermelho, total }) {
@@ -17,7 +18,8 @@ function Barras({ dados, vermelho, total }) {
 export default function Indicadores({ lista, config, destinos }) {
   const [mes, setMes] = useState(() => mesAtual())
   const { sols, carregando, erro } = useSolicitacoesDoMes(mes, lista, destinos)
-  const ind = calcularIndicadores(sols, config, Date.now())
+  const fr = useFranquiaDoMes(mes, lista)
+  const ind = calcularIndicadores(sols, { ...config, franquia: fr.limite ?? config.franquia }, Date.now(), { mes, chegadas: fr.chegadas })
   const n = ind.total
   const pc = (x) => (n ? `${Math.round((x / n) * 100)}%` : '—')
   const kpis = [
@@ -38,7 +40,7 @@ export default function Indicadores({ lista, config, destinos }) {
         <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
       </label>
       {carregando && <span className="hint" role="status">Carregando a competência…</span>}
-      {erro && <span className="hint" role="alert" style={{ color: 'var(--red)' }}>{erro}</span>}
+      {(erro || fr.erro) && <span className="hint" role="alert" style={{ color: 'var(--red)' }}>{erro || fr.erro}</span>}
       </div>
       <div className="kpis">
         {kpis.map(([v, t, a]) => <div key={t} className={`k${a && v ? ' alert' : ''}`}><b>{v}</b><span>{t}</span></div>)}
@@ -54,8 +56,8 @@ export default function Indicadores({ lista, config, destinos }) {
             <i className={excedentes > 0 ? 'r' : ''} style={{ width: `${Math.min(100, uso ?? 0)}%` }} />
             <span><b>{uso == null ? '—' : `${uso}%`}</b></span>
           </div>
-          <p>{executadas} de {limite} trajetos executados na competência{excedentes > 0 && <> · <b style={{ color: 'var(--red)' }}>{excedentes} excedentes</b></>}.</p>
-          <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2. Conta como executado o trajeto com chegada da ambulância registrada. Canceladas antes da chegada não entram na contagem.</p>
+          <p>{executadas} de {limite} trajetos executados no mês{fr.limite != null && ' (franquia congelada no fechamento)'}{excedentes > 0 && <> · <b style={{ color: 'var(--red)' }}>{excedentes} excedentes</b></>}.</p>
+          <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2. Conta como executado o trajeto com chegada da ambulância registrada, no mês dessa chegada. Canceladas antes da chegada não entram na contagem.</p>
         </div>
         <div className="box"><h3>Negados com retorno à origem, por destino</h3><Barras dados={ind.negadosPorDestino} vermelho /></div>
         <div className="box"><h3>Desfecho das solicitações</h3>

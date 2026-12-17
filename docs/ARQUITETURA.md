@@ -39,7 +39,7 @@ O frontend envia só os campos alterados e mostra a mensagem de erro do banco (j
 | `perfis` | `user_id` (auth.users), `perfil` (`upa`/`prestador`/`gestao`). Sem linha aqui o usuário não acessa nada. |
 | `config` | Linha única `id=1`: `gestao_edita_prestador` (true), `franquia` (400), `limite_atraso_min` (120), `limite_confirmacao_min` (5). |
 | `destinos` | `id`, `nome`, `ativo` (desativa-se, não se apaga). |
-| `competencias` | `mes` ('AAAA-MM'), `fechada`, `fechada_em`, `fechada_por_nome`. |
+| `competencias` | `mes` ('AAAA-MM'), `fechada`, `fechada_em`, `fechada_por_nome`, `franquia` (congelada no 1º fechamento; null = mês aberto, usa `config.franquia`). |
 | `historico_competencias` | Fechamentos/reaberturas: `mes`, `acao`, `motivo`, `nome`, `em`. |
 | `contador_diario` | `dia`, `n`: só o banco escreve (numeração). |
 | `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_ret`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. |

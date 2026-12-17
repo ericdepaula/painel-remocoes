@@ -1,36 +1,44 @@
 # Franquia contratual nos Indicadores
 
-Como a tela **Indicadores** chega ao número "X de Y trajetos executados" e à porcentagem no centro da barra.
+Como a tela **Indicadores** chega ao número "X de Y trajetos executados no mês" e à porcentagem no centro da barra.
 
 ## De onde vêm os dados
 
 | Peça | Onde | O que faz |
 |---|---|---|
-| Limite mensal (Y) | tabela `config`, coluna `franquia` (padrão 400, `0001_schema.sql`) | Um número só. Muda com `update public.config set franquia = … where id = 1;` |
-| Competência do mês | coluna `solicitacoes.competencia`, preenchida pelo trigger `antes_inserir_solicitacao` com `competencia_de(now())` | Mês da **criação** da solicitação, no fuso de Brasília. Ninguém edita depois. |
-| Linhas do mês | `buscarSolicitacoesDoMes` (`src/data/api.js`) + `mesclarDoMes` (`src/data/useSolicitacoesDoMes.js`) | Busca o mês inteiro no banco (paginado) e sobrepõe a lista ao vivo do painel. |
-| Contagem (X) | `contaFranquia` / `trajetos` (`src/lib/trajetos.js`) | Feita no navegador; não há view nem função SQL para isso. |
+| Limite do mês aberto (Y) | tabela `config`, coluna `franquia` (padrão 400) | Vale para o mês em curso e para meses ainda não fechados. |
+| Limite do mês fechado (Y) | tabela `competencias`, coluna `franquia` (migration 0008) | Gravada pelo gatilho `congelar_franquia` no **primeiro** fechamento do mês; reabrir e fechar de novo não muda. |
+| Trajetos do mês | `buscarChegadasDoMes` (`src/data/api.js`) + lista ao vivo, em `src/data/useFranquiaDoMes.js` | Busca toda solicitação com chegada da ida (`h_upa`) ou da volta (`h_busca`) dentro do mês, **de qualquer competência**. |
+| Contagem (X) | `contaFranquia(linhas, mes)` / `trajetos` (`src/lib/trajetos.js`) | Feita no navegador; não há view nem função SQL para isso. |
 | Excedentes e % | `calcularIndicadores` (`src/lib/indicadores.js`) e `Indicadores.jsx` | `excedentes = max(0, X − Y)`; `% = arredondar(X ÷ Y × 100)`. |
+
+Os outros números da tela (solicitações, desfechos, tempos, cancelamentos) continuam pela **competência**, que é o mês de
+criação da solicitação (gravado pelo banco com `competencia_de(now())`, horário de Brasília).
 
 ## A regra
 
 - Cada solicitação tem o trajeto de **ida**. Conta se `h_upa` (chegada da ambulância na unidade) estiver preenchido.
-- Tipos "Avaliação (ida e volta)" e "Exame (ida e volta)" têm também a **volta**. Conta se `h_busca` (chegada da ambulância ao destino, retorno) estiver preenchido.
+- Tipos "Avaliação (ida e volta)" e "Exame (ida e volta)" têm também a **volta**. Conta se `h_busca` (chegada da ambulância
+  ao destino, retorno) estiver preenchido, mesmo que o pedido do retorno (`h_cham2`) não tenha sido anotado.
+- Cada trajeto conta **no mês da sua chegada** (Brasília). Um exame aberto em 30/11 com volta em 01/12 conta a ida em
+  novembro e a volta em dezembro.
 - O desfecho não importa: cancelada **depois** da chegada conta; cancelada antes da chegada não conta.
-
-## Correção de 12/2026
-
-Antes, a volta só existia se `h_cham2` (pedido do retorno, campo da UPA) estivesse preenchido. Se o prestador registrasse a
-chegada `h_busca` e a UPA não anotasse o `h_cham2`, a volta feita **não entrava** na franquia. Agora a volta conta pela chegada
-registrada, como diz o texto da tela. Os atrasos não mudam (sem `h_cham2` não há de onde medir o atraso da volta).
+- "Negado – retorno à origem" conta só a ida (decisão pendente com a gestão).
 
 ## A barra
 
 A porcentagem fica no centro, numa pílula com fundo próprio para ser legível com a barra vazia, no meio ou cheia. Acima de
-100 % a barra fica vermelha (ela para em 100 %, o número continua subindo: 110 %, 125 %…).
+100 % a barra fica vermelha (ela para em 100 %, o número continua subindo: 110 %, 125 %…). Em mês fechado aparece
+"(franquia congelada no fechamento)".
 
-## Pontos para a gestão decidir (não mudados)
+## Histórico das mudanças (12/2026)
 
-- **Mês da criação, não da execução.** Um exame criado em 31/01 com volta em 01/02 conta os dois trajetos em janeiro.
-- **Franquia atual vale para meses passados.** Se `config.franquia` mudar, meses antigos são recalculados com o novo limite.
-- **"Negado – retorno à origem"** conta só a ida; a viagem de volta do paciente à UPA não vira trajeto.
+1. A volta só contava com `h_cham2` preenchido; agora conta pela chegada `h_busca`.
+2. A franquia contava pelo mês de criação; agora conta pelo mês da chegada de cada trajeto.
+3. Mudar `config.franquia` recalculava meses antigos; agora o mês fechado guarda o seu limite.
+
+## Publicação
+
+A migration `0008_franquia_por_competencia.sql` precisa ser aplicada no banco de produção
+(`node scripts/db.mjs push --env .env.producao`). Sem ela a tela funciona, mas usa `config.franquia` para todos os meses.
+Meses que já estavam fechados recebem a franquia da `config` do momento da migration.
