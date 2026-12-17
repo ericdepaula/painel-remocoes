@@ -17,6 +17,7 @@ import { useAlertaSonoro } from './useAlertaSonoro.js'
 import { useCelular } from './useCelular.js'
 import BotaoTema from './BotaoTema.jsx'
 import Notificacoes from './Notificacoes.jsx'
+import MenuConta from './MenuConta.jsx'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
@@ -76,11 +77,12 @@ export default function Layout({ perfil }) {
             <div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div>
           </div>
           <div className="perfil">
-            <span className="perfil-nome">{ROTULO[perfil]}</span>
             <Notificacoes perfil={perfil} lista={lista} onAbrir={(linha) => { setSalvo(null); setAberta(linha) }} />
-            <AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} />
-            <BotaoTema />
-            <button className="sair" onClick={sair}>Sair</button>
+            <MenuConta rotulo={ROTULO[perfil]} alerta={ehPrestador && !ativo}>
+              <div className="menu-grupo"><span className="menu-rotulo">Notificações</span><AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} /></div>
+              <BotaoTema />
+              <button className="sair" onClick={sair}>Sair</button>
+            </MenuConta>
           </div>
         </div>
         <nav className="abas" aria-label="Seções">
