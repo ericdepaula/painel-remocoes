@@ -27,9 +27,6 @@ export async function fecharCompetencia(mes, nome) {
 export async function reabrirCompetencia(mes, motivo, nome) {
   return ok(await supabase.rpc('reabrir_competencia', { p_mes: mes, p_motivo: motivo, p_nome: nome }))
 }
-export async function atualizarConfig(campos) {
-  return ok(await supabase.from('config').update(campos).eq('id', 1).select().single())
-}
 export async function buscarHistorico(id) {
   return ok(await supabase.from('historico').select('*').eq('solicitacao_id', id).order('em', { ascending: false }))
 }

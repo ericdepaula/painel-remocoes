@@ -1,4 +1,4 @@
-// Testes da tela de Administração: competências, interruptor de config, destinos e exportação.
+// Testes da tela de Administração: competências, destinos e exportação.
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 
@@ -6,7 +6,6 @@ vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
 vi.mock('../src/data/api.js', () => ({
   fecharCompetencia: vi.fn().mockResolvedValue({}),
   reabrirCompetencia: vi.fn().mockResolvedValue({}),
-  atualizarConfig: vi.fn().mockResolvedValue({}),
   listarCompetencias: vi.fn().mockResolvedValue([{ mes: '2026-11', fechada: true }, { mes: '2026-12', fechada: false }]),
   adicionarDestino: vi.fn().mockResolvedValue({}),
   alternarDestino: vi.fn().mockResolvedValue({}),
@@ -16,10 +15,9 @@ vi.mock('../src/data/api.js', () => ({
 import * as api from '../src/data/api.js'
 import Administracao from '../src/ui/Administracao.jsx'
 
-const config = { gestao_edita_prestador: true }
 const destinos = [{ id: 1, nome: 'Hosp A', ativo: true }]
 const recarregar = vi.fn()
-const montar = () => render(<Administracao config={config} destinos={destinos} recarregar={recarregar} />)
+const montar = () => render(<Administracao destinos={destinos} recarregar={recarregar} />)
 
 beforeEach(() => { localStorage.clear(); localStorage.setItem('remocoes-nome', 'Gil'); vi.clearAllMocks() })
 
@@ -51,11 +49,11 @@ test('sem nome bloqueia a ação', async () => {
   expect(screen.getByText(/Informe "Seu nome"/)).toBeTruthy()
 })
 
-test('desligar o interruptor grava a config', async () => {
+test('não oferece a opção "gestão preenche campos do prestador" (só se muda no banco)', async () => {
   montar()
-  fireEvent.click(screen.getByRole('checkbox', { name: /Gestão preenche campos do prestador/ }))
-  await waitFor(() => expect(api.atualizarConfig).toHaveBeenCalledWith({ gestao_edita_prestador: false }))
-  await waitFor(() => expect(recarregar).toHaveBeenCalled())
+  await screen.findByRole('button', { name: 'Reabrir 2026-11' })
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(screen.queryByText(/campos do prestador/)).toBeNull()
 })
 
 test('destinos: adicionar e desativar', async () => {

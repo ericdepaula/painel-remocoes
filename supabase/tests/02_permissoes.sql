@@ -113,8 +113,8 @@ declare
   sid text;
 begin
   insert into solicitacoes (nome, editado_por_nome) values ('Paciente teste', 'Teste') returning id into sid;
+  update config set gestao_edita_prestador = false;  -- como dono: cliente não muda (0011)
   perform tests.como('gestao');
-  update config set gestao_edita_prestador = false;
   return next throws_ok(
     format($q$ update solicitacoes set viat = 'V9', editado_por_nome = 'Gil' where id = %L $q$, sid),
     'P0001', null, 'gestão não altera viat com a permissão desligada');

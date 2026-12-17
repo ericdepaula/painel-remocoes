@@ -230,5 +230,3 @@ tr.critico .st.and,tr.critico .st.nova{--c:var(--red)}
 .item-nome{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .confirma{flex-basis:100%;display:grid;gap:10px;padding:12px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--warn)}
 .acoes{display:flex;flex-wrap:wrap;gap:10px}
-.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink);cursor:pointer}
-.check input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--pri)}

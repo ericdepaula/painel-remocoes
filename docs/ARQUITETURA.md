@@ -37,7 +37,7 @@ O frontend envia só os campos alterados e mostra a mensagem de erro do banco (j
 | Tabela | Colunas principais |
 |---|---|
 | `perfis` | `user_id` (auth.users), `perfil` (`upa`/`prestador`/`gestao`). Sem linha aqui o usuário não acessa nada. |
-| `config` | Linha única `id=1`: `gestao_edita_prestador` (true), `franquia` (400), `limite_atraso_min` (120), `limite_confirmacao_min` (5). |
+| `config` | Linha única `id=1`: `gestao_edita_prestador` (true; só muda pelo SQL Editor, 0011), `franquia` (400), `limite_atraso_min` (120), `limite_confirmacao_min` (5). |
 | `destinos` | `id`, `nome`, `ativo` (desativa-se, não se apaga). |
 | `competencias` | `mes` ('AAAA-MM'), `fechada`, `fechada_em`, `fechada_por_nome`, `franquia` (congelada no 1º fechamento; null = mês aberto, usa `config.franquia`). |
 | `historico_competencias` | Fechamentos/reaberturas: `mes`, `acao`, `motivo`, `nome`, `em`. |

@@ -1,4 +1,4 @@
-// Tela de Administração (gestão): competências, config, destinos e exportação CSV.
+// Tela de Administração (gestão): competências, destinos e exportação CSV.
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../data/api.js'
 import { useNome } from '../data/useNome.js'
@@ -8,7 +8,7 @@ import {
   COLUNAS_SOLICITACOES, COLUNAS_HISTORICO, ROTULOS_HISTORICO, linhasSolicitacoes, linhasHistorico,
 } from '../lib/exportacao.js'
 
-export default function Administracao({ config, destinos, recarregar }) {
+export default function Administracao({ destinos, recarregar }) {
   const [nome, setNome] = useNome()
   const [competencias, setCompetencias] = useState([])
   const [fechando, setFechando] = useState(null)
@@ -41,9 +41,6 @@ export default function Administracao({ config, destinos, recarregar }) {
     if (await agir(() => api.reabrirCompetencia(mes, motivo.trim(), nome.trim()), `Competência ${mes} reaberta.`)) {
       setReabrindo(null); setMotivo(''); carregarCompetencias(); recarregar?.()
     }
-  }
-  async function alternarConfig(valor) {
-    if (await agir(() => api.atualizarConfig({ gestao_edita_prestador: valor }), 'Configuração salva.', { exigeNome: false })) recarregar?.()
   }
   async function adicionar() {
     const n = novoDestino.trim()
@@ -111,15 +108,6 @@ export default function Administracao({ config, destinos, recarregar }) {
             )}
           </div>
         ))}
-      </fieldset>
-
-      <fieldset>
-        <legend>Configuração</legend>
-        <label className="check">
-          <input type="checkbox" checked={!!config?.gestao_edita_prestador} onChange={(e) => alternarConfig(e.target.checked)} />
-          Gestão preenche campos do prestador
-        </label>
-        <p className="hint">Quando ligado, a gestão pode preencher os campos do prestador (ficam marcados como preenchidos pela gestão).</p>
       </fieldset>
 
       <fieldset>
