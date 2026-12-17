@@ -23,7 +23,7 @@ test('rotaDoPerfil', () => {
 test('perfil prestador em /upa é redirecionado para /prestador', () => {
   useAuth.mockReturnValue({ sessao: {}, perfil: 'prestador', carregando: false, sair: vi.fn() })
   montar('/upa')
-  expect(screen.getByRole('tab', { name: 'Acompanhamento' })).toBeInTheDocument()
+  expect(screen.getByText('Prestador de remoção')).toBeInTheDocument()
   expect(screen.queryByRole('tab', { name: 'Nova solicitação' })).toBeNull()
 })
 
@@ -35,7 +35,7 @@ test('sem sessão vai para o login', () => {
 
 test('abas por perfil', () => {
   expect(ABAS_POR_PERFIL.upa).toHaveLength(3)
-  expect(ABAS_POR_PERFIL.prestador).toHaveLength(2)
+  expect(ABAS_POR_PERFIL.prestador).toEqual(['Acompanhamento'])
   expect(ABAS_POR_PERFIL.gestao).toHaveLength(5)
 })
 

@@ -51,7 +51,6 @@ const botaoNova = () => screen.queryByRole('button', { name: 'Nova solicitação
 
 test.each([
   ['upa', ['Início', 'Nova solicitação', 'Indicadores']],
-  ['prestador', ['Início', 'Indicadores']],
   ['gestao', ['Início', 'Indicadores', 'Nova solicitação', 'Atrasos', 'Admin']],
 ])('celular, %s: abre no Acompanhamento, com a barra embaixo e sem as abas do topo', (perfil, botoes) => {
   simularTela(true)
@@ -59,6 +58,18 @@ test.each([
   expect(screen.queryAllByRole('tab')).toEqual([])
   expect(within(barra()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(botoes)
   expect(secao('Início')).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
+})
+
+test.each([['celular', true], ['computador', false]])('prestador, %s: só o Acompanhamento, sem abas nem barra', (_nome, celular) => {
+  simularTela(celular)
+  render(<Layout perfil="prestador" />)
+  expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
+  expect(barra()).toBeNull()
+  expect(screen.queryAllByRole('tab')).toEqual([])
+  expect(screen.queryByText('Indicadores')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'abrir REM-9' }))
+  fireEvent.click(screen.getByRole('button', { name: '← Voltar à lista' }))
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
 })
 
@@ -73,7 +84,7 @@ test('celular: tocar numa seção da barra troca a tela e o destaque', () => {
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
 })
 
-test.each(['upa', 'prestador'])('celular, %s: a barra some com uma solicitação aberta e volta com a lista', (perfil) => {
+test.each(['upa', 'gestao'])('celular, %s: a barra some com uma solicitação aberta e volta com a lista', (perfil) => {
   simularTela(true)
   render(<Layout perfil={perfil} />)
   fireEvent.click(screen.getByRole('button', { name: 'abrir REM-9' }))

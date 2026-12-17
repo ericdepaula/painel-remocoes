@@ -22,7 +22,7 @@ import BarraCelular from './BarraCelular.jsx'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
-  prestador: ['Acompanhamento', 'Indicadores'],
+  prestador: ['Acompanhamento'],
   gestao: ['Nova solicitação', 'Acompanhamento', 'Indicadores', 'Atrasos', 'Administração'],
 }
 const ROTULO = { upa: 'Profissional da UPA', prestador: 'Prestador de remoção', gestao: 'Gestão' }
@@ -69,7 +69,8 @@ export default function Layout({ perfil }) {
     setSalvo(`${linha?.id ?? 'Solicitação'} salva.`)
   }
   const escolher = (a) => { setAtiva(a); setAberta(null) }
-  const comBarra = celular && !aberta && !novaAberta
+  const temAbas = abas.length > 1 || comBotao // prestador só tem o Acompanhamento: sem navegação
+  const comBarra = celular && temAbas && !aberta && !novaAberta
   const abrirNova = () => { setAberta(null); setSalvo(null); setAtiva(NOVA) }
   return (
     <>
@@ -88,7 +89,7 @@ export default function Layout({ perfil }) {
             </MenuConta>
           </div>
         </div>
-        {!celular && (
+        {!celular && temAbas && (
           <nav className="abas" aria-label="Seções">
             <div className="wrap abas-trilha" role="tablist">
               {abas.map((a) => (
