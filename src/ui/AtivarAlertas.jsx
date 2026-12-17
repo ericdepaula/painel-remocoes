@@ -6,6 +6,8 @@
 // estado 'interrupted' (após uma ligação) é tratado como 'suspended'.
 // O mesmo clique inscreve o aparelho no Web Push (spec 5.5); falha no push nunca impede o som.
 // Ao abrir, com permissão já concedida, refaz a inscrição em silêncio (linha apagada, chave nova).
+// Falha ao inscrever (rede, push service, banco) aparece na tela com como tentar de novo: o seletor some,
+// porque permissão concedida não garante que o aparelho esteja inscrito.
 import { useEffect, useState } from 'react'
 import { audioParado, getAudioContext } from './useAlertaSonoro.js'
 import { inscreverPush, iosForaDoApp, modoSalvo, situacaoPush } from '../data/push.js'
@@ -13,6 +15,7 @@ import { inscreverPush, iosForaDoApp, modoSalvo, situacaoPush } from '../data/pu
 const AVISO_IPHONE = 'No iPhone, adicione este painel à tela de início para receber notificações.'
 const AVISO_NEGADO = 'Notificações no celular bloqueadas — libere nas configurações do navegador.'
 const AVISO_INDISPONIVEL = 'Este navegador não recebe notificações.'
+const AVISO_ERRO = 'Não foi possível ativar as notificações. Verifique a internet e tente de novo.'
 const avisarFalha = (e) => console.warn('Notificações push indisponíveis:', e?.message ?? e)
 
 export const CHAVE_ALERTAS = 'remocoes-alertas'
@@ -23,7 +26,7 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
   const [on, setOn] = useState(alertasAtivos)
   const [estado, setEstado] = useState(() => (prestador ? getAudioContext()?.state : null) ?? 'sem-audio')
   const [iphone] = useState(iosForaDoApp)
-  // Resultado do push mostrado ao usuário: só 'negado' e 'indisponivel' geram aviso.
+  // Resultado do push mostrado ao usuário: 'negado', 'indisponivel' e 'erro' geram aviso.
   const [push, setPush] = useState(() => (situacaoPush() === 'negado' ? 'negado' : null))
   // Permissão concedida = aparelho inscrito (ou prestes a ser, pela resincronização): mostra o seletor de modo.
   const [inscrito, setInscrito] = useState(() => situacaoPush() === 'concedido')
@@ -34,7 +37,8 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
     let vivo = true
     if (situacaoPush() === 'concedido') {
       inscreverPush({ silencioso: true, modo: modoSalvo(perfil), perfil })
-        .then((r) => { if (vivo && r === 'negado') { setPush(r); setInscrito(false) } }, avisarFalha)
+        .then((r) => { if (vivo && r === 'negado') { setPush(r); setInscrito(false) } },
+          (e) => { avisarFalha(e); if (vivo) { setPush('erro'); setInscrito(false) } })
     }
     return () => { vivo = false }
   }, [perfil])
@@ -58,14 +62,15 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
 
   // Inscrição no push (depois do som, no prestador; sozinha na UPA e na gestão): chamada ainda dentro do clique
   // (exigência do Safari), sem await.
+  const falhou = (e) => { avisarFalha(e); setPush('erro'); setInscrito(false) }
   const inscrever = () => {
     try {
       inscreverPush({ modo, perfil }).then((r) => {
         setPush(r === 'negado' || r === 'indisponivel' ? r : null)
         setInscrito(r === 'inscrito')
-      }, avisarFalha)
+      }, falhou)
     } catch (e) {
-      avisarFalha(e)
+      falhou(e)
     }
   }
   const ativar = () => {
@@ -91,8 +96,12 @@ export default function AtivarAlertas({ perfil, onAtivado }) {
   const mudo = audioParado(estado)
   const texto = iphone ? AVISO_IPHONE
     : push === 'negado' ? AVISO_NEGADO
-    : push === 'indisponivel' ? AVISO_INDISPONIVEL : null
-  const aviso = texto && <span className="hint">{texto}</span>
+    : push === 'indisponivel' ? AVISO_INDISPONIVEL
+    : push === 'erro' ? AVISO_ERRO : null
+  // Prestador já com som ativo não vê outro botão: ganha "Tentar de novo" junto do aviso de erro.
+  const tentar = push === 'erro' && prestador && on && !audioParado(estado)
+    && <button onClick={inscrever}>Tentar de novo</button>
+  const aviso = texto && <><span className="hint" role="status">{texto}</span>{tentar}</>
   const seletor = inscrito && (
     <select aria-label="Notificações" value={modo} onChange={mudarModo}>
       <option value="todas">Todas as alterações</option>

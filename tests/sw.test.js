@@ -61,6 +61,13 @@ describe('service worker: push', () => {
     expect(opcoes.vibrate).toEqual([300, 100, 300, 100, 300])
   })
 
+  it('essencial com fixa: false vibra e renotifica, mas não exige interação', async () => {
+    const { opcoes } = await dispararPush({ title: 'Finalizada', body: 'x', tag: 'sol-4', discreta: false, fixa: false, url: '/' })
+    expect(opcoes.requireInteraction).toBe(false)
+    expect(opcoes.renotify).toBe(true)
+    expect(opcoes.vibrate).toEqual([300, 100, 300, 100, 300])
+  })
+
   it('essencial sem tag não renotifica', async () => {
     const { opcoes } = await dispararPush({ title: 'Nova', body: 'x', url: '/' })
     expect(opcoes.renotify).toBe(false)

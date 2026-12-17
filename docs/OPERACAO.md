@@ -93,6 +93,10 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
   alterações" / "Só o essencial" é por aparelho (padrão: gestão só o essencial; UPA e prestador todas). Se um perfil não recebe,
   confira se a inscrição dele existe e o `modo`: `select user_id, modo from public.push_inscricoes;`. No iPhone o
   push só funciona com o painel instalado na tela de início.
+- Sair do sistema deixa o aparelho inscrito, mas só no essencial (nova, retorno, crítica, finalizada, reaberta). Para parar de
+  vez, bloqueie as notificações do site no navegador/celular ou apague a linha em `push_inscricoes`.
+- Mudanças em `mensagem.ts` (ex.: o campo `fixa`) só valem depois de publicar a função de novo (comando abaixo). Até lá, o
+  service worker novo cai no comportamento antigo, sem quebrar nada.
 - O push nunca leva dado de paciente (nem nome, HD, destino "outro" ou valores): só tipo de evento, número da solicitação, destino
   cadastrado e nomes de campos alterados.
 - **Ordem de publicação:** migration 0007 → função `notificar-prestador` → frontend (Cloudflare), **na mesma sessão, um logo após o

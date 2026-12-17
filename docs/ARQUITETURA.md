@@ -152,7 +152,20 @@ alterações" / "Só o essencial"; padrão gestão `essencial`, demais `todas`; 
 (`localStorage`, chave `remocoes-push-modo-<perfil>`). O alarme sonoro (`useAlertaSonoro`) continua só do prestador.
 
 **Service worker (`public/sw.js`).** `alteracao` é discreta: silenciosa (`silent: true`), sem `requireInteraction`, `renotify` nem vibração, com `tag` = id
-da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]` e exigem interação.
+da solicitação (substitui a anterior em vez de empilhar). Essenciais vibram `[300,100,300,100,300]`; só as **fixas**
+(`fixa: true` no payload: `nova`, `retorno` e `critica`) exigem interação e ficam na tela até o toque. `finalizada` e
+`reaberta` vibram mas o sistema pode recolhê-las (antes ficavam presas e se acumulavam, sobretudo na gestão). Payload sem
+`fixa` (função antiga) mantém o comportamento antigo: toda essencial fica fixa.
+
+**Ao sair do sistema.** `sair()` (`src/data/auth.jsx`) chama `reduzirAoEssencial()` (`src/data/push.js`) antes de encerrar a
+sessão: se o aparelho tem permissão concedida, regrava a inscrição com `modo = 'essencial'` pela `registrar_push` (que precisa
+da sessão). O aparelho continua recebendo nova remoção, retorno, crítica, finalizada e reaberta, nunca as alterações comuns.
+O modo salvo do perfil no aparelho (`localStorage`) não muda: ao entrar de novo, a re-sincronização do painel volta ao modo
+escolhido. É melhor esforço com limite de 3 s: sem rede, a pessoa sai mesmo assim e a inscrição fica no modo anterior.
+
+**Falha ao ativar.** Erro do push service ou da RPC (ao clicar ou na re-sincronização ao abrir) aparece na tela: "Não foi
+possível ativar as notificações…". O seletor de modo some (permissão concedida não prova que o aparelho está inscrito) e
+volta o botão de ativar; o prestador com som já ativo ganha "Tentar de novo".
 
 Inscrições expiradas (404/410) são apagadas. Resposta 403 **não** apaga a inscrição (apagar faria o painel recriá-la e o
 push morreria em silêncio): a função registra no log "push recusado (403) … provável VAPID divergente". Veja OPERACAO,

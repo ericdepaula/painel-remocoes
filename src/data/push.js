@@ -79,3 +79,18 @@ export async function inscreverPush({ silencioso = false, modo = 'todas', perfil
   if (perfil) localStorage.setItem(chaveModo(perfil), modo)
   return 'inscrito'
 }
+
+// Ao sair do sistema: o aparelho continua inscrito, mas passa a receber só o essencial (nova remoção,
+// retorno, crítica, finalizada, reaberta). Não grava o modo no aparelho: ao entrar de novo, a
+// re-sincronização do painel volta ao modo escolhido pelo perfil. Melhor esforço, no máximo 3 s:
+// nunca impede o usuário de sair.
+export async function reduzirAoEssencial() {
+  try {
+    await Promise.race([
+      inscreverPush({ silencioso: true, modo: 'essencial' }),
+      new Promise((ok) => setTimeout(ok, 3000)),
+    ])
+  } catch (e) {
+    console.warn('Notificações: não foi possível passar ao modo essencial ao sair:', e?.message ?? e)
+  }
+}

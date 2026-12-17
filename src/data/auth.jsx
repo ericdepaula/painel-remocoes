@@ -6,6 +6,7 @@
 // funciona e não há linha em perfis (a tela mostra "Conta sem perfil").
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
+import { reduzirAoEssencial } from './push.js'
 
 const Ctx = createContext(null)
 const ESPERA_MAX = 30000
@@ -77,7 +78,8 @@ export function AuthProvider({ children }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha })
     if (error) throw new Error(mensagemDeLogin(error))
   }
-  const sair = () => supabase.auth.signOut()
+  // Antes de encerrar a sessão (a RPC precisa dela), o aparelho passa a receber só o essencial.
+  const sair = async () => { await reduzirAoEssencial(); return supabase.auth.signOut() }
 
   return <Ctx.Provider value={{ sessao, perfil, carregando, erroPerfil, entrar, sair }}>{children}</Ctx.Provider>
 }

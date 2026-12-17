@@ -28,7 +28,7 @@ describe('perfisDestino / aceita / urlDoPerfil', () => {
 describe('montarMensagem', () => {
   it('nova', () => {
     const m = montarMensagem(pay('nova', { type: 'INSERT' }));
-    expect(m).toEqual({ title: 'Nova remoção', body: 'REM-1 · USB · Hospital X', tag: 'REM-1-nova', discreta: false });
+    expect(m).toEqual({ title: 'Nova remoção', body: 'REM-1 · USB · Hospital X', tag: 'REM-1-nova', discreta: false, fixa: true });
   });
   it('nova crítica ganha prefixo e destino vazio vira traço', () => {
     const m = montarMensagem(pay('nova', {}, { iot: true, destino_nome: null }));
@@ -76,5 +76,17 @@ describe('montarMensagem', () => {
   it('nunca vaza valores', () => {
     const m = montarMensagem(pay('alteracao', { campos: ['nome', 'hd'] }, { nome: 'Sigiloso', hd: 'Infarto', destino_outro: 'Rua A' }));
     expect(JSON.stringify(m)).not.toMatch(/Sigiloso|Infarto|Rua A/);
+  });
+});
+
+
+describe('fixa: só nova, retorno e crítica ficam presas na tela', () => {
+  const rec = { id: 'REM-9', recurso: 'USB', destino_nome: 'H', iot: false, vaga_zero: false, desf: 'Alta' };
+  it.each([['nova', true], ['retorno', true], ['critica', true], ['finalizada', false], ['reaberta', false]])(
+    '%s -> fixa %s', (evento, fixa) => {
+      expect(montarMensagem({ autor: 'upa', evento, essencial: true, record: rec }).fixa).toBe(fixa);
+    });
+  it('alteração comum nunca é fixa', () => {
+    expect(montarMensagem({ autor: 'upa', evento: 'alteracao', essencial: false, campos: ['obs'], record: rec }).fixa).toBe(false);
   });
 });

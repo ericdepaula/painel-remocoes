@@ -7,6 +7,7 @@ import { vi } from 'vitest'
 const rpc = vi.fn()
 vi.mock('../src/data/supabase.js', () => ({ supabase: { rpc: (...a) => rpc(...a) } }))
 import AtivarAlertas from '../src/ui/AtivarAlertas.jsx'
+import { reduzirAoEssencial } from '../src/data/push.js'
 
 const UA_ORIGINAL = navigator.userAgent
 const CHAVE = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'
@@ -257,4 +258,53 @@ test.each(['upa', 'gestao'])('%s nunca cria AudioContext (ativação só de push
   expect(screen.getByRole('combobox', { name: 'Notificações' })).toBeInTheDocument()
   expect(criar).not.toHaveBeenCalled()
   vi.unstubAllGlobals()
+})
+
+test('falha da RPC ao ativar: avisa na tela e não mostra o seletor', async () => {
+  simularPush()
+  rpc.mockResolvedValue({ error: new Error('rede') })
+  const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  render(<AtivarAlertas perfil="upa" />)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ativar notificações' })) })
+  expect(screen.getByText(/Não foi possível ativar as notificações/)).toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Notificações' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Ativar notificações' })).toBeInTheDocument()
+  aviso.mockRestore()
+})
+
+test('falha na re-sincronização ao abrir: avisa e esconde o seletor', async () => {
+  simularPush({ estado: 'granted' })
+  rpc.mockResolvedValue({ error: new Error('rede') })
+  const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  await act(async () => { render(<AtivarAlertas perfil="gestao" />) })
+  expect(screen.getByText(/Não foi possível ativar as notificações/)).toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Notificações' })).not.toBeInTheDocument()
+  aviso.mockRestore()
+})
+
+test('prestador com som ativo e falha no push: "Tentar de novo" refaz a inscrição', async () => {
+  simularPush({ estado: 'granted' })
+  localStorage.setItem('remocoes-alertas', 'on')
+  rpc.mockResolvedValueOnce({ error: new Error('rede') })
+  const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  await act(async () => { render(<AtivarAlertas perfil="prestador" />) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' })) })
+  expect(rpc).toHaveBeenCalledTimes(2)
+  expect(screen.queryByText(/Não foi possível ativar/)).not.toBeInTheDocument()
+  expect(screen.getByRole('combobox', { name: 'Notificações' })).toBeInTheDocument()
+  aviso.mockRestore()
+})
+
+test('ao sair: regrava a inscrição em modo essencial sem mudar o modo salvo do perfil', async () => {
+  simularPush({ estado: 'granted' })
+  localStorage.setItem('remocoes-push-modo-upa', 'todas')
+  await reduzirAoEssencial()
+  expect(rpc).toHaveBeenCalledWith('registrar_push', expect.objectContaining({ p_modo: 'essencial' }))
+  expect(localStorage.getItem('remocoes-push-modo-upa')).toBe('todas')
+})
+
+test('ao sair sem permissão de notificação: não chama o servidor', async () => {
+  simularPush({ estado: 'default' })
+  await reduzirAoEssencial()
+  expect(rpc).not.toHaveBeenCalled()
 })
