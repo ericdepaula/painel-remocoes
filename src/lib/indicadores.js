@@ -8,11 +8,12 @@ const media = (xs) => {
 };
 const conta = (sols, chave) => sols.reduce((g, s) => { const k = chave(s); g[k] = (g[k] || 0) + 1; return g; }, {});
 
-export function calcularIndicadores(sols, config, agoraMs) {
+// opts.chegadas/opts.mes: franquia pelo mês da chegada (useFranquiaDoMes); sem eles, conta as próprias `sols`.
+export function calcularIndicadores(sols, config, agoraMs, opts = {}) {
   const por = (f) => sols.filter(f);
   const canc = por((s) => s.desf === 'Cancelada');
   const par = (rotulo, a, b) => ({ rotulo, minutos: media(sols.map((s) => dif(s[a], s[b]))) });
-  const exec = contaFranquia(sols);
+  const exec = contaFranquia(opts.chegadas ?? sols, opts.mes);
   return {
     total: sols.length,
     concluidas: por((s) => s.desf?.startsWith('Concl')).length,

@@ -49,6 +49,8 @@ Authentication (a linha de `perfis` some junto).
   mas continuam nas solicitações antigas). Cadastre os destinos reais logo após publicar.
 - **Franquia e limites** (400 remoções, 120 min de atraso, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
   `update public.config set franquia = 450 where id = 1;`
+  A mudança vale para o mês aberto. Mês fechado guarda a franquia que valia quando foi fechado pela primeira vez
+  (`competencias.franquia`, migration 0008). Para corrigir a de um mês fechado: `update public.competencias set franquia = 450 where mes = '2026-11';`
 
 ## O que aparece no Acompanhamento
 

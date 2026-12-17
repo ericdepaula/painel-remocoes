@@ -66,6 +66,23 @@ export async function buscarSolicitacoesDoMes(mes) {
   return todasAsPaginas((de, ate) =>
     supabase.from('solicitacoes').select('*').eq('competencia', mes).order('id').range(de, ate))
 }
+// Solicitações com chegada da ambulância (ida h_upa, volta h_busca, retorno de negado h_dest/h_ret) dentro do mês, de qualquer competência:
+// a franquia conta cada trajeto no mês em que ele foi executado.
+// shortcut: Brasília fixo em UTC−3 (sem horário de verão desde 2019); se voltar o horário de verão, calcular pelo fuso.
+export async function buscarChegadasDoMes(mes) {
+  const [a, m] = mes.split('-').map(Number)
+  const ini = new Date(Date.UTC(a, m - 1, 1, 3)).toISOString()
+  const fim = new Date(Date.UTC(a, m, 1, 3)).toISOString()
+  return todasAsPaginas((de, ate) =>
+    supabase.from('solicitacoes').select('*')
+      .or(['h_upa', 'h_busca', 'h_dest', 'h_ret'].map((c) => `and(${c}.gte."${ini}",${c}.lt."${fim}")`).join(','))
+      .order('id').range(de, ate))
+}
+// Franquia congelada no fechamento do mês (migration 0008); null se o mês está aberto ou ainda não existe.
+export async function franquiaDoMes(mes) {
+  const linha = ok(await supabase.from('competencias').select('franquia').eq('mes', mes).maybeSingle())
+  return linha?.franquia ?? null
+}
 // Histórico de um mês = linhas do historico cujas solicitações têm essa competência (embed interno, sem lista de ids na URL).
 export async function listarHistoricoDoMes(mes) {
   const linhas = await todasAsPaginas((de, ate) =>
