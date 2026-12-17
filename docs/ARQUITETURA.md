@@ -145,7 +145,7 @@ via `pg_net` (assíncrono, depois do commit). A Edge Function valida `x-webhook-
 (função pura, testada em `tests/push-mensagem.test.js`) e envia às inscrições de perfis ≠ autor cujo `modo` aceita o evento
 (`todas` recebe tudo; `essencial` só os eventos essenciais). `ROTULO_CURTO` em `mensagem.ts` espelha `ROTULOS` de
 `src/lib/campos.js`: **mantenha os dois em sincronia** (campo novo = rótulo nos dois). A `url` do clique é `/<perfil>` e a
-urgência é alta nos essenciais. TTL: 24 h nos essenciais, 1 h nos discretos (celular sem internet recebe ao voltar, com o
+urgência é alta nos essenciais. TTL: 5 h nos essenciais, 1 h nos discretos (celular sem internet recebe ao voltar, com o
 painel fechado). Qualquer falha no gatilho vira WARNING: a gravação do usuário nunca é bloqueada.
 
 **Inscrição.** `registrar_push(p_endpoint, p_p256dh, p_auth, p_modo)` serve a qualquer perfil e **move** a linha para quem
