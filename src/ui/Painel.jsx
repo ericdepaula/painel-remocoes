@@ -2,12 +2,12 @@
 // Estados de alerta são recalculados a cada 30 s (spec 5.9).
 import { useEffect, useState } from 'react'
 import { estadoAlerta } from '../lib/alertas.js'
-import { SITUACOES } from '../lib/campos.js'
+import { NOVA, SITUACOES_TELA, situacao } from '../lib/situacao.js'
 import { formatarCurto } from '../lib/tempo.js'
 import { confirmarRecebimento } from '../data/api.js'
 import { useNome } from '../data/useNome.js'
 
-const CLASSE_SIT = { 'Em andamento': 'and', Cancelada: 'can' }
+const CLASSE_SIT = { [NOVA]: 'nova', 'Em andamento': 'and', Cancelada: 'can' }
 const classeSit = (d) => CLASSE_SIT[d] || (d?.startsWith('Concl') ? 'ok' : 'neg')
 const curto = (d) => (d || '').split(' –')[0]
 
@@ -26,7 +26,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
 
   const q = busca.trim().toLowerCase()
   const linhas = lista.filter((r) =>
-    (!sit || r.desf === sit) &&
+    (!sit || situacao(r) === sit) &&
     (!q || [r.id, r.nome, r.sisreg, r.hd, r.destino_nome, r.destino_outro].some((v) => String(v ?? '').toLowerCase().includes(q))))
 
   const recebido = async (e, r, perna) => {
@@ -51,7 +51,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
         <input aria-label="Buscar" placeholder="Buscar por nº, paciente, SISREG, destino…" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <select aria-label="Filtrar por situação" value={sit} onChange={(e) => setSit(e.target.value)}>
           <option value="">Todas as situações</option>
-          {SITUACOES.map((s) => <option key={s} value={s}>{s}</option>)}
+          {SITUACOES_TELA.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
       {pedirNome && (
@@ -85,7 +85,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
                   {r.h_upa ? formatarCurto(r.h_upa) : (r.desf === 'Em andamento' && <span className="pend">aguardando prestador</span>)}
                 </td>
                 <td data-l="Situação">
-                  <span className={`st ${classeSit(r.desf)}`}>{curto(r.desf)}</span>
+                  <span className={`st ${classeSit(situacao(r))}`}>{curto(situacao(r))}</span>
                   {r.desf === 'Cancelada' && r.canc_por && <><br /><span className="hint">por {r.canc_por}</span></>}
                   {r.pront === false && r.desf === 'Em andamento' && <><br /><span className="pend">prontuário não separado</span></>}
                   {estado !== 'ok' && <><br /><span className="pend">aguardando confirmação do prestador · {min} min</span></>}

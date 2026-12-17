@@ -61,6 +61,22 @@ test('filtro por situação e busca', () => {
   expect(screen.getByText('REM-2')).toBeInTheDocument()
 })
 
+test('Nova até o prestador receber: etiqueta e filtros separados de Em andamento', () => {
+  const lista = [sol('REM-1'), sol('REM-2', { h_confirm: '2026-12-14T14:59:00Z' })]
+  render(<Painel perfil="gestao" lista={lista} config={config} onAbrir={() => {}} />)
+  const etiqueta = (id) => screen.getByText(id).closest('tr').querySelector('.st')
+  expect(etiqueta('REM-1')).toHaveTextContent('Nova')
+  expect(etiqueta('REM-1')).toHaveClass('nova')
+  expect(etiqueta('REM-2')).toHaveTextContent('Em andamento')
+  const filtro = screen.getByLabelText('Filtrar por situação')
+  fireEvent.change(filtro, { target: { value: 'Nova' } })
+  expect(screen.getByText('REM-1')).toBeInTheDocument()
+  expect(screen.queryByText('REM-2')).toBeNull()
+  fireEvent.change(filtro, { target: { value: 'Em andamento' } })
+  expect(screen.queryByText('REM-1')).toBeNull()
+  expect(screen.getByText('REM-2')).toBeInTheDocument()
+})
+
 test('recalcula estados a cada 30 s', () => {
   render(<Painel perfil="upa" lista={[sol('REM-1', { h_cham: '2026-12-14T14:56:00Z' })]} config={config} onAbrir={() => {}} />)
   expect(screen.queryByText(/Acione o prestador/)).toBeNull()

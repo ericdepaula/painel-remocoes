@@ -34,7 +34,7 @@ Authentication (a linha de `perfis` some junto).
 
 - **Fechar a competência** (Administração → Competências → Fechar competência): só meses já encerrados. Depois de
   fechada, nenhuma solicitação do mês pode ser criada, alterada ou reaberta. **Antes de fechar, exporte o backup.**
-  O banco **recusa** fechar enquanto houver solicitação do mês "Em andamento" e lista os números: abra cada uma e registre
+  O banco **recusa** fechar enquanto houver solicitação do mês "Nova" ou "Em andamento" e lista os números: abra cada uma e registre
   o desfecho (concluída, negada ou cancelada) antes de fechar. (Sem isso o alerta do prestador tocaria sem fim.)
 - **Ida e volta em que o paciente ficou no destino** (ex.: internado após a avaliação): escolha "Concluída – paciente entregue
   no destino" sem preencher o retorno e explique em "Observações sobre o desfecho" (obrigatório nesse caso). "Negado – retorno à
@@ -54,7 +54,10 @@ Authentication (a linha de `perfis` some junto).
 
 ## O que aparece no Acompanhamento
 
-A aba Acompanhamento mostra as solicitações **em andamento** e as **finalizadas nos últimos 35 dias** (o suficiente para a
+"**Nova**" é a solicitação que o prestador ainda não recebeu; vira "Em andamento" sozinha com o "Recebido" (ou quando ele
+registra viatura ou horário). Não se escolhe à mão: no formulário e no banco ela já é "Em andamento".
+
+A aba Acompanhamento mostra as solicitações **novas**, **em andamento** e as **finalizadas nos últimos 35 dias** (o suficiente para a
 janela de 24 h, reaberturas e o fechamento do mês anterior). As mais antigas continuam no banco: aparecem em Indicadores e
 Atrasos (que sempre leem a competência inteira) e na exportação CSV. Para mudar o prazo, altere `DIAS_PAINEL` em
 `src/data/useSolicitacoes.js` e publique de novo.

@@ -14,7 +14,9 @@ const sols = [
 describe('calcularIndicadores', () => {
   it('contagens e agrupamentos', () => {
     const r = calcularIndicadores(sols, cfg, t0 + 500 * 60000);
-    expect([r.total, r.concluidas, r.negadas, r.canceladas, r.andamento]).toEqual([4, 1, 1, 1, 1]);
+    expect([r.total, r.concluidas, r.negadas, r.canceladas, r.novas, r.andamento]).toEqual([4, 1, 1, 1, 1, 0]);
+    const recebida = calcularIndicadores([{ ...sols[3], h_confirm: min(1) }], cfg, t0);
+    expect([recebida.novas, recebida.andamento]).toEqual([0, 1]);
     expect(r.franquia).toEqual({ executadas: 3, limite: 400, excedentes: 0 });
     expect(r.negadosPorDestino).toEqual({ HC: 1 });
     expect(r.cancPorMotivo).toEqual({ 'Paciente evoluiu a óbito': 1 });

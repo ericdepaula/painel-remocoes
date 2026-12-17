@@ -63,6 +63,7 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | `desf` / `finalizado_em` (preenchido ao sair de "Em andamento", zerado ao voltar) | `0004`: `validar_solicitacao()` |
 | Trava de 24 h após o desfecho (só gestão destrava, via `reabrir_solicitacao`) | `0004`: `validar_solicitacao()` |
 | Competência fechada: não altera, não cria, não reabre solicitação; só fecha mês já encerrado; reabrir competência exige motivo | `0004`: `validar_solicitacao()`, `fechar_competencia`, `reabrir_competencia` |
+| "Nova" é só da tela: `desf` "Em andamento" sem `h_confirm` nem campo do prestador; alertas, push e fechamento usam `desf` | `src/lib/situacao.js` |
 | Não fecha competência com solicitação "Em andamento" (o alerta do prestador ficaria tocando sem ter como finalizar); a mensagem lista os números | `0006`: `fechar_competencia` (mensagem exibida em `Administracao.jsx`) |
 | Numeração `REM-AAAAMMDD-NN` e competência pela data de Brasília | `0001`: `proximo_id()`, `competencia_de()`, trigger `antes_inserir_solicitacao` |
 | RPCs (`confirmar_recebimento`, `reabrir_solicitacao`, `fechar_competencia`, `reabrir_competencia`) | `0004`; chamadas em `src/data/api.js` |

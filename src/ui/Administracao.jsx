@@ -93,7 +93,7 @@ export default function Administracao({ config, destinos, recarregar }) {
             {fechando === c.mes && (
               <div className="confirma">
                 <span>Depois de fechada, nenhuma solicitação deste mês poderá ser alterada.</span>
-                <span className="hint">Só fecha sem solicitação "Em andamento" no mês: registre antes o desfecho de todas.</span>
+                <span className="hint">Só fecha sem solicitação "Nova" ou "Em andamento" no mês: registre antes o desfecho de todas.</span>
                 <div className="acoes">
                   <button className="pri" onClick={() => fechar(c.mes)}>Confirmar fechamento</button>
                   <button onClick={() => setFechando(null)}>Cancelar</button>

@@ -72,7 +72,7 @@ test('fechar recusado pelo banco (solicitação em andamento) mostra a mensagem'
   api.fecharCompetencia.mockRejectedValueOnce(new Error(msg))
   montar()
   fireEvent.click(await screen.findByRole('button', { name: 'Fechar competência 2026-12' }))
-  expect(screen.getByText(/Só fecha sem solicitação "Em andamento"/)).toBeTruthy()
+  expect(screen.getByText(/Só fecha sem solicitação "Nova" ou "Em andamento"/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar fechamento' }))
   expect(await screen.findByRole('alert')).toHaveTextContent(msg)
   expect(screen.getByRole('button', { name: 'Confirmar fechamento' })).toBeInTheDocument()

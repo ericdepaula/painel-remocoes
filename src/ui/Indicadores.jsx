@@ -33,7 +33,7 @@ export default function Indicadores({ lista, config, destinos }) {
   const mx = Math.max(1, ...ind.tempos.map((t) => t.minutos || 0))
   const { executadas, limite, excedentes } = ind.franquia
   const uso = limite ? Math.round((executadas / limite) * 100) : null
-  const desfechos = { 'Concluída': ind.concluidas, 'Negado – retorno': ind.negadas, Cancelada: ind.canceladas, 'Em andamento': ind.andamento }
+  const desfechos = { 'Concluída': ind.concluidas, 'Negado – retorno': ind.negadas, Cancelada: ind.canceladas, 'Em andamento': ind.andamento, Nova: ind.novas }
   return (
     <section>
       <div className="tools"><label style={{ flex: '0 1 220px' }}>Competência
