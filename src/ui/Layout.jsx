@@ -1,8 +1,8 @@
-// Cabeçalho + abas por perfil (identidade InSaúde; no celular as abas rolam na horizontal e a ativa fica visível).
+// Cabeçalho + navegação por perfil (identidade InSaúde): abas no topo no computador, BarraCelular embaixo no celular.
 // Mantém a solicitação aberta para edição (`aberta`), sincronizada com o tempo real.
 // No celular (useCelular), UPA e gestão abrem no Acompanhamento: a aba "Nova solicitação" vira o
-// botão "+" no canto inferior direito, e salvar uma nova solicitação volta à lista com o aviso
-// "<id> salva.". No computador as abas são as de ABAS_POR_PERFIL, como sempre.
+// botão "+" no centro da barra, e salvar uma nova solicitação volta à lista com o aviso
+// "<id> salva.". A barra some com uma solicitação aberta, para não cobrir os campos. No computador as abas são as de ABAS_POR_PERFIL, como sempre.
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
 import { useAuth } from '../data/auth.jsx'
@@ -18,6 +18,7 @@ import { useCelular } from './useCelular.js'
 import BotaoTema from './BotaoTema.jsx'
 import Notificacoes from './Notificacoes.jsx'
 import MenuConta from './MenuConta.jsx'
+import BarraCelular from './BarraCelular.jsx'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
@@ -67,6 +68,8 @@ export default function Layout({ perfil }) {
     setAtiva('Acompanhamento')
     setSalvo(`${linha?.id ?? 'Solicitação'} salva.`)
   }
+  const escolher = (a) => { setAtiva(a); setAberta(null) }
+  const comBarra = celular && !aberta && !novaAberta
   const abrirNova = () => { setAberta(null); setSalvo(null); setAtiva(NOVA) }
   return (
     <>
@@ -85,17 +88,19 @@ export default function Layout({ perfil }) {
             </MenuConta>
           </div>
         </div>
-        <nav className="abas" aria-label="Seções">
-          <div className="wrap abas-trilha" role="tablist">
-            {abas.map((a) => (
-              <button key={a} role="tab" aria-selected={a === ativa}
-                ref={a === ativa ? (el) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) : undefined}
-                onClick={() => { setAtiva(a); setAberta(null) }}>{a}</button>
-            ))}
-          </div>
-        </nav>
+        {!celular && (
+          <nav className="abas" aria-label="Seções">
+            <div className="wrap abas-trilha" role="tablist">
+              {abas.map((a) => (
+                <button key={a} role="tab" aria-selected={a === ativa}
+                  ref={a === ativa ? (el) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) : undefined}
+                  onClick={() => escolher(a)}>{a}</button>
+              ))}
+            </div>
+          </nav>
+        )}
       </header>
-      <main className={comBotao ? 'wrap com-fab' : 'wrap'}>
+      <main className={comBarra ? 'wrap com-barra' : 'wrap'}>
         {/* Região de aviso sempre presente no celular: leitores de tela anunciam a MUDANÇA do texto. */}
         {comBotao && <p role="status" className="salvo">{salvo}</p>}
         {aberta ? (
@@ -110,11 +115,7 @@ export default function Layout({ perfil }) {
           </>
         ) : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' && config ? <Administracao config={config} destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
       </main>
-      {comBotao && !aberta && !novaAberta && (
-        <button className="fab" aria-label="Nova solicitação" onClick={abrirNova}>
-          <span aria-hidden="true">+</span>
-        </button>
-      )}
+      {comBarra && <BarraCelular abas={abas} ativa={ativa} onEscolher={escolher} onNova={comBotao ? abrirNova : undefined} />}
     </>
   )
 }

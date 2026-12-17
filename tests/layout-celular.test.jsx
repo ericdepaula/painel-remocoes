@@ -1,7 +1,7 @@
-// Testes do Layout no celular (tela até 640 px): Acompanhamento como início, sem a aba
-// "Nova solicitação" e com o botão "+" que abre o formulário novo e volta à lista ao salvar.
+// Testes do Layout no celular (tela até 640 px): Acompanhamento como início, barra de navegação embaixo
+// (sem as abas do topo) e botão "+" que abre o formulário novo e volta à lista ao salvar.
 // No computador (ou sem matchMedia) o comportamento é o de sempre.
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
@@ -12,7 +12,7 @@ vi.mock('../src/data/useSolicitacoes.js', () => ({
 }))
 vi.mock('../src/ui/AtivarAlertas.jsx', () => ({ default: () => null, alertasAtivos: () => false }))
 vi.mock('../src/ui/useAlertaSonoro.js', () => ({ useAlertaSonoro: () => {} }))
-vi.mock('../src/ui/Painel.jsx', () => ({ default: () => <p>lista de acompanhamento</p> }))
+vi.mock('../src/ui/Painel.jsx', () => ({ default: ({ onAbrir }) => <><p>lista de acompanhamento</p><button onClick={() => onAbrir({ id: 'REM-9' })}>abrir REM-9</button></> }))
 // Formulário falso: "Salvar" grava com sucesso; "Salvar com erro" não chama onSalvo (como no erro real).
 vi.mock('../src/ui/Formulario.jsx', () => ({
   default: ({ solicitacao, onSalvo }) => (
@@ -45,25 +45,42 @@ afterEach(() => {
 })
 
 const aba = (nome) => screen.queryByRole('tab', { name: nome })
+const barra = () => screen.queryByRole('navigation', { name: 'Seções' })
+const secao = (nome) => within(barra()).getByRole('button', { name: nome })
 const botaoNova = () => screen.queryByRole('button', { name: 'Nova solicitação' })
 
 test.each([
-  ['upa', ['Acompanhamento', 'Indicadores']],
-  ['gestao', ['Acompanhamento', 'Indicadores', 'Atrasos', 'Administração']],
-])('celular, %s: abre no Acompanhamento, sem a aba Nova solicitação, com o botão +', (perfil, abas) => {
+  ['upa', ['Início', 'Nova solicitação', 'Indicadores']],
+  ['prestador', ['Início', 'Indicadores']],
+  ['gestao', ['Início', 'Indicadores', 'Nova solicitação', 'Atrasos', 'Admin']],
+])('celular, %s: abre no Acompanhamento, com a barra embaixo e sem as abas do topo', (perfil, botoes) => {
   simularTela(true)
   render(<Layout perfil={perfil} />)
-  expect(aba('Nova solicitação')).toBeNull()
-  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(abas)
-  expect(aba('Acompanhamento')).toHaveAttribute('aria-selected', 'true')
+  expect(screen.queryAllByRole('tab')).toEqual([])
+  expect(within(barra()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(botoes)
+  expect(secao('Início')).toHaveAttribute('aria-current', 'page')
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
-  expect(botaoNova()).toBeInTheDocument()
 })
 
-test('celular, prestador: sem botão +', () => {
+test('celular: tocar numa seção da barra troca a tela e o destaque', () => {
   simularTela(true)
-  render(<Layout perfil="prestador" />)
-  expect(botaoNova()).toBeNull()
+  render(<Layout perfil="gestao" />)
+  fireEvent.click(secao('Atrasos'))
+  expect(screen.queryByText('lista de acompanhamento')).toBeNull()
+  expect(secao('Atrasos')).toHaveAttribute('aria-current', 'page')
+  expect(secao('Início')).not.toHaveAttribute('aria-current')
+  fireEvent.click(secao('Início'))
+  expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
+})
+
+test.each(['upa', 'prestador'])('celular, %s: a barra some com uma solicitação aberta e volta com a lista', (perfil) => {
+  simularTela(true)
+  render(<Layout perfil={perfil} />)
+  fireEvent.click(screen.getByRole('button', { name: 'abrir REM-9' }))
+  expect(screen.getByText('editando REM-9')).toBeInTheDocument()
+  expect(barra()).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '← Voltar à lista' }))
+  expect(barra()).toBeInTheDocument()
 })
 
 test('computador: aba Nova solicitação como início e sem botão +', () => {
@@ -85,7 +102,7 @@ test('botão + abre o formulário novo com Voltar à lista e some; Voltar retorn
   render(<Layout perfil="upa" />)
   fireEvent.click(botaoNova())
   expect(screen.getByText('formulário novo')).toBeInTheDocument()
-  expect(botaoNova()).toBeNull()
+  expect(barra()).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '← Voltar à lista' }))
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
   expect(botaoNova()).toBeInTheDocument()
@@ -134,7 +151,7 @@ test('computador → celular com Nova solicitação ativa: o formulário continu
   expect(screen.getByRole('button', { name: '← Voltar à lista' })).toBeInTheDocument()
   expect(botaoNova()).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '← Voltar à lista' }))
-  expect(aba('Acompanhamento')).toHaveAttribute('aria-selected', 'true')
+  expect(secao('Início')).toHaveAttribute('aria-current', 'page')
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
 })
 
