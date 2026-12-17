@@ -32,5 +32,5 @@ test('chegadas do mês: ida ou volta dentro do mês de Brasília (03:00 UTC), pa
   respostas.push(linhas(2))
   expect(await buscarChegadasDoMes('2026-12')).toHaveLength(2)
   expect(chamadas.find((c) => c[0] === 'or')[1]).toBe(
-    'and(h_upa.gte."2026-12-01T03:00:00.000Z",h_upa.lt."2027-01-01T03:00:00.000Z"),and(h_busca.gte."2026-12-01T03:00:00.000Z",h_busca.lt."2027-01-01T03:00:00.000Z")')
+    ['h_upa', 'h_busca', 'h_dest', 'h_ret'].map((c) => `and(${c}.gte."2026-12-01T03:00:00.000Z",${c}.lt."2027-01-01T03:00:00.000Z")`).join(','))
 })

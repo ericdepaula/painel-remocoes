@@ -16,6 +16,14 @@ describe('trajetos', () => {
     expect(contaFranquia([s], '2026-11')).toBe(1);
     expect(contaFranquia([s], '2026-12')).toBe(0);
   });
+  it('negado com retorno à origem (só ida) conta 2; ida e volta negado não ganha trajeto extra', () => {
+    const neg = { tipo: 'Transferência', desf: 'Negado – retorno à origem', h_cham: min(0), h_upa: min(10), h_dest: min(40) };
+    expect(contaFranquia([neg])).toBe(2);
+    expect(trajetos(neg)[1]).toEqual({ perna: 'retorno', chamado: null, chegada: min(40) });
+    expect(contaFranquia([{ ...neg, h_upa: null, h_dest: null }])).toBe(0);
+    expect(contaFranquia([{ ...neg, tipo: 'Exame (ida e volta)', h_busca: min(100), h_ret: min(130) }])).toBe(2);
+    expect(atrasos([{ ...neg, id: 'N' }], t0, 120)).toEqual([]);
+  });
   it('volta com chegada registrada conta mesmo sem h_cham2', () => {
     expect(contaFranquia([{ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }])).toBe(2);
     expect(atrasos([{ id: 'R', tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }], t0, 120)).toEqual([]);

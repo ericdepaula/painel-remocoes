@@ -57,7 +57,7 @@ export default function Indicadores({ lista, config, destinos }) {
             <span><b>{uso == null ? '—' : `${uso}%`}</b></span>
           </div>
           <p>{executadas} de {limite} trajetos executados no mês{fr.limite != null && ' (franquia congelada no fechamento)'}{excedentes > 0 && <> · <b style={{ color: 'var(--red)' }}>{excedentes} excedentes</b></>}.</p>
-          <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2. Conta como executado o trajeto com chegada da ambulância registrada, no mês dessa chegada. Canceladas antes da chegada não entram na contagem.</p>
+          <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2, e negado com retorno à origem também conta 2. Conta como executado o trajeto com chegada da ambulância registrada, no mês dessa chegada. Canceladas antes da chegada não entram na contagem.</p>
         </div>
         <div className="box"><h3>Negados com retorno à origem, por destino</h3><Barras dados={ind.negadosPorDestino} vermelho /></div>
         <div className="box"><h3>Desfecho das solicitações</h3>
