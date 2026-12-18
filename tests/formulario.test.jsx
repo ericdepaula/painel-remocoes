@@ -54,8 +54,8 @@ test('realtime: chegada gravada pelo prestador não é apagada pelo salvamento d
   expect(api.atualizarSolicitacao).toHaveBeenCalledWith('REM-20261214-01', { hd: 'IAM' }, 'Carlos')
 })
 
-test('bloco de retorno só em ida e volta', () => {
-  const { container, rerender } = montar('upa')
+test('bloco de retorno em ida e volta e Transferência, não em Alta para casa', () => {
+  const { container, rerender } = montar('upa', { ...base, tipo: 'Alta para casa' })
   expect(campo(container, 'h_cham2')).toBeNull()
   rerender(<Formulario perfil="upa" config={config} destinos={destinos} solicitacao={{ ...base, tipo: 'Exame (ida e volta)' }} onSalvo={vi.fn()} />)
   expect(campo(container, 'h_cham2')).not.toBeNull()
@@ -120,6 +120,16 @@ test('UPA indica "Retorno para Unidade": grava a hora do pedido; o prestador nã
   expect(sim()).toBeChecked()
   expect(sim()).toBeDisabled()
   for (const c of ['viat2', 'h_busca', 'h_sai2', 'h_ret', 'h_lib2']) expect(campo(p.container, c)).toBeEnabled()
+})
+
+test('"Retorno para Unidade" também na Transferência, sem a exigência de retorno para finalizar', () => {
+  const { container, unmount } = montar('upa', { ...base, tipo: 'Transferência' })
+  expect(container.querySelector('#aval')).not.toBeNull()
+  expect(screen.getAllByRole('radio', { name: 'Sim' }).some((r) => r.name === 'retorno')).toBe(true)
+  expect(screen.queryByText(/sempre exige o retorno/)).toBeNull()
+  unmount()
+  const alta = montar('upa', { ...base, tipo: 'Alta para casa' })
+  expect(alta.container.querySelector('#aval')).toBeNull()
 })
 
 test('erro do banco aparece em #msg', async () => {

@@ -79,7 +79,13 @@ export function camposEditaveis(perfil, config = {}) {
 // vaga_zero é calculada pelo banco a partir de tipo_vaga (0012); solicitação anterior ao campo só tem vaga_zero.
 export const tipoVaga = (sol) => sol.tipo_vaga || (sol.vaga_zero ? VAGA_ZERO : null);
 
-// Avaliação e exame têm perna de retorno.
+// Avaliação e exame são ida e volta: para finalizar, o banco exige o retorno (validar_solicitacao, 0012).
 export function ehIdaVolta(tipo) {
   return typeof tipo === 'string' && (tipo.startsWith('Avaliação') || tipo.startsWith('Exame'));
+}
+
+// "Retorno para Unidade" pode ser indicado em ida e volta e em Transferência (decisão do dono, 12/2026);
+// na Transferência a volta é opcional e não é exigida para finalizar.
+export function aceitaRetorno(tipo) {
+  return ehIdaVolta(tipo) || tipo === 'Transferência';
 }

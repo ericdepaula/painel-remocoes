@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { atualizarSolicitacao, criarSolicitacao, reabrirSolicitacao } from '../data/api.js'
 import { useNome } from '../data/useNome.js'
-import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
+import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, aceitaRetorno, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
 import { paraInputLocal } from '../lib/tempo.js'
 import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
 import { Campo, Seg } from './form/Campo.jsx'
@@ -148,8 +148,8 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           <Campo ctx={ctx} nome="h_lib" tipo="data" />
         </fieldset>
 
-        {ehIdaVolta(f.tipo) && (
-          <fieldset className="aval" id="aval"><legend>Retorno para Unidade <small>paciente aguardando no destino após a avaliação ou o exame</small></legend>
+        {aceitaRetorno(f.tipo) && (
+          <fieldset className="aval" id="aval"><legend>Retorno para Unidade <small>{ehIdaVolta(f.tipo) ? 'paciente aguardando no destino após a avaliação ou o exame' : 'paciente que precisa voltar do hospital para a UPA'}</small></legend>
             {solicitacao && <Seg ctx={ctx} nome="retorno" rotulo="Retorno para Unidade?" valor={retorno} onMudar={mudarRetorno} editavel={ed.has('h_cham2') && !travada} />}
             <Campo ctx={ctx} nome="h_lig" tipo="data" />
             <Campo ctx={ctx} nome="h_cham2" tipo="data" />
@@ -159,7 +159,9 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
             <Campo ctx={ctx} nome="h_ret" tipo="data" />
             <Campo ctx={ctx} nome="h_lib2" tipo="data" />
             {/* Regra do banco (validar_solicitacao, 0006): Concluída sem retorno só com obs; Negado sempre exige h_ret. */}
-            <p className="hint wide">Para finalizar, registre o paciente de volta à unidade. Se o paciente ficou no destino (ex.: internado), escolha "Concluída" sem o retorno e explique em "Observações sobre o desfecho". "Negado – retorno à origem" sempre exige o retorno.</p>
+            {ehIdaVolta(f.tipo)
+              ? <p className="hint wide">Para finalizar, registre o paciente de volta à unidade. Se o paciente ficou no destino (ex.: internado), escolha "Concluída" sem o retorno e explique em "Observações sobre o desfecho". "Negado – retorno à origem" sempre exige o retorno.</p>
+              : <p className="hint wide">Marque "Sim" só se o paciente precisar voltar para a UPA: o prestador é avisado e a volta conta como mais uma remoção.</p>}
           </fieldset>
         )}
 

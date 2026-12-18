@@ -17,6 +17,8 @@ describe('calcularIndicadores', () => {
     expect([r.total, r.concluidas, r.negadas, r.canceladas, r.novas, r.andamento]).toEqual([4, 1, 1, 1, 1, 0]);
     const recebida = calcularIndicadores([{ ...sols[3], h_confirm: min(1) }], cfg, t0);
     expect([recebida.novas, recebida.andamento]).toEqual([0, 1]);
+    const voltando = calcularIndicadores([{ ...sols[3], h_confirm: min(1), h_cham2: min(90) }], cfg, t0);
+    expect([voltando.andamento, voltando.retornando]).toEqual([0, 1]);
     expect(r.franquia).toEqual({ executadas: 3, limite: 400, excedentes: 0 });
     expect(r.negadosPorDestino).toEqual({ HC: 1 });
     expect(r.cancPorMotivo).toEqual({ 'Paciente evoluiu a óbito': 1 });

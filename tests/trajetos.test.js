@@ -9,7 +9,7 @@ describe('trajetos', () => {
   it('ida e volta só com h_cham2', () => {
     expect(trajetos({ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_cham2: min(100), h_busca: min(120) }))
       .toEqual([{ perna: 'ida', chamado: min(0), chegada: min(10) }, { perna: 'volta', chamado: min(100), chegada: min(120) }]);
-    expect(trajetos({ tipo: 'Transferência', h_cham: min(0), h_cham2: min(5) })).toHaveLength(1);
+    expect(trajetos({ tipo: 'Alta para casa', h_cham: min(0), h_cham2: min(5) })).toHaveLength(1);
   });
   it('contaFranquia com mês: conta pela chegada em Brasília', () => {
     // 01/12 02:00 UTC = 30/11 23:00 em Brasília
@@ -24,6 +24,14 @@ describe('trajetos', () => {
     expect(contaFranquia([{ ...neg, h_upa: null, h_dest: null }])).toBe(0);
     expect(contaFranquia([{ ...neg, tipo: 'Exame (ida e volta)', h_busca: min(100), h_ret: min(130) }])).toBe(2);
     expect(atrasos([{ ...neg, id: 'N' }], t0, cfg)).toEqual([]);
+  });
+  it('transferência com "Retorno para Unidade" conta 2 (ida + volta), também quando negada', () => {
+    const tr = { tipo: 'Transferência', h_cham: min(0), h_upa: min(10), h_cham2: min(100), h_busca: min(120) };
+    expect(trajetos(tr)[1]).toEqual({ perna: 'volta', chamado: min(100), chegada: min(120) });
+    expect(contaFranquia([tr])).toBe(2);
+    expect(contaFranquia([{ ...tr, desf: 'Negado – retorno à origem', h_dest: min(40), h_ret: min(150) }])).toBe(2);
+    expect(contaFranquia([{ ...tr, h_busca: null }])).toBe(1);
+    expect(atrasos([{ ...tr, id: 'T', h_upa: min(10) }], t0 + 600 * 60000, cfg)).toEqual([]);
   });
   it('volta com chegada registrada conta mesmo sem h_cham2', () => {
     expect(contaFranquia([{ tipo: 'Exame (ida e volta)', h_cham: min(0), h_upa: min(10), h_busca: min(120) }])).toBe(2);

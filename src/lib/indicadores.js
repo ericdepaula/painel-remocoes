@@ -1,6 +1,6 @@
 // Indicadores da competência: porte de renderInd() do protótipo (spec 5.10).
 import { contaFranquia, atrasos } from './trajetos.js';
-import { NOVA, situacao } from './situacao.js';
+import { NOVA, RETORNANDO, situacao } from './situacao.js';
 
 const dif = (a, b) => (a && b ? (new Date(b) - new Date(a)) / 60000 : null);
 const media = (xs) => {
@@ -22,6 +22,7 @@ export function calcularIndicadores(sols, config, agoraMs, opts = {}) {
     canceladas: canc.length,
     novas: por((s) => situacao(s) === NOVA).length,
     andamento: por((s) => situacao(s) === 'Em andamento').length,
+    retornando: por((s) => situacao(s) === RETORNANDO).length,
     tempos: [
       par('Liberação da vaga → chamado', 'h_vaga', 'h_cham'),
       par('Chamado → confirmação do prestador', 'h_cham', 'h_confirm'),

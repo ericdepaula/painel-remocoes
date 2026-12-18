@@ -1,11 +1,12 @@
 // Trajetos (ida/volta), contagem da franquia e atrasos (spec 5.10).
-import { VAGA_ZERO, ehIdaVolta, tipoVaga } from './campos.js';
+import { VAGA_ZERO, aceitaRetorno, ehIdaVolta, tipoVaga } from './campos.js';
 import { mesAtual } from './tempo.js';
 
 export function trajetos(sol) {
   const t = [{ perna: 'ida', chamado: sol.h_cham, chegada: sol.h_upa }];
   // A volta existe se foi pedida (h_cham2) OU se a chegada já foi registrada (h_busca), mesmo sem o pedido anotado.
-  if (ehIdaVolta(sol.tipo) && (sol.h_cham2 || sol.h_busca)) t.push({ perna: 'volta', chamado: sol.h_cham2, chegada: sol.h_busca });
+  // Vale para ida e volta e para Transferência com "Retorno para Unidade": a volta é a 2ª remoção.
+  if (aceitaRetorno(sol.tipo) && (sol.h_cham2 || sol.h_busca)) t.push({ perna: 'volta', chamado: sol.h_cham2, chegada: sol.h_busca });
   // Negado nos tipos só de ida (decisão da gestão, 12/2026): a volta forçada à UPA conta como trajeto. Não há chamado
   // nem chegada próprios: data = retorno do paciente, senão chegada ao destino, senão chegada à unidade; fora dos atrasos.
   else if (!ehIdaVolta(sol.tipo) && sol.desf?.startsWith('Neg') && sol.h_upa) t.push({ perna: 'retorno', chamado: null, chegada: sol.h_ret || sol.h_dest || sol.h_upa });

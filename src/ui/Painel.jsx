@@ -2,12 +2,12 @@
 // Estados de alerta são recalculados a cada 30 s (spec 5.9).
 import { useEffect, useState } from 'react'
 import { estadoAlerta } from '../lib/alertas.js'
-import { NOVA, SITUACOES_TELA, situacao } from '../lib/situacao.js'
+import { NOVA, RETORNANDO, SITUACOES_TELA, situacao } from '../lib/situacao.js'
 import { formatarCurto } from '../lib/tempo.js'
 import { confirmarRecebimento } from '../data/api.js'
 import { useNome } from '../data/useNome.js'
 
-const CLASSE_SIT = { [NOVA]: 'nova', 'Em andamento': 'and', Cancelada: 'can' }
+const CLASSE_SIT = { [NOVA]: 'nova', 'Em andamento': 'and', [RETORNANDO]: 'ret', Cancelada: 'can' }
 const classeSit = (d) => CLASSE_SIT[d] || (d?.startsWith('Concl') ? 'ok' : 'neg')
 const curto = (d) => (d || '').split(' –')[0]
 

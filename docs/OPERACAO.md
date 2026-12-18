@@ -34,7 +34,7 @@ Authentication (a linha de `perfis` some junto).
 
 - **Fechar a competência** (Administração → Competências → Fechar competência): só meses já encerrados. Depois de
   fechada, nenhuma solicitação do mês pode ser criada, alterada ou reaberta. **Antes de fechar, exporte o backup.**
-  O banco **recusa** fechar enquanto houver solicitação do mês "Nova" ou "Em andamento" e lista os números: abra cada uma e registre
+  O banco **recusa** fechar enquanto houver solicitação do mês "Nova", "Em andamento" ou "Retornando à unidade" e lista os números: abra cada uma e registre
   o desfecho (concluída, negada ou cancelada) antes de fechar. (Sem isso o alerta do prestador tocaria sem fim.)
 - **Ida e volta em que o paciente ficou no destino** (ex.: internado após a avaliação): escolha "Concluída – paciente entregue
   no destino" sem preencher o retorno e explique em "Observações sobre o desfecho" (obrigatório nesse caso). "Negado – retorno à
@@ -53,8 +53,9 @@ Authentication (a linha de `perfis` some junto).
   na UPA: Vaga zero 30 min (`limite_vaga_zero_min`), UTI 60 min (`limite_vaga_uti_min`), Enfermaria e Sem vaga 120 min
   (`limite_atraso_min`). Sem tipo informado (solicitações antigas) vale 120 min, ou 30 se estava como vaga zero. Mudar um limite
   recalcula também os meses anteriores. A volta do paciente não conta atraso.
-- **Retorno para Unidade** (avaliação e exame): a UPA abre a solicitação, marca "Sim" e salva; o prestador é avisado e registra viatura,
-  chegada ao destino, saída do destino, volta à unidade e liberação da equipe.
+- **Retorno para Unidade** (avaliação, exame e transferência): a UPA abre a solicitação, marca "Sim" e salva; o prestador é avisado e registra viatura,
+  chegada ao destino, saída do destino, volta à unidade e liberação da equipe. A volta conta como mais uma remoção na franquia
+  (no mês da chegada ao destino para buscar). Na transferência a volta é opcional: não é exigida para finalizar.
 - **Franquia e limites** (400 remoções, limites de atraso acima, 5 min de confirmação) ficam na tabela `config`; para mudar, use o SQL Editor:
   `update public.config set franquia = 450 where id = 1;`
   A mudança vale para o mês aberto. Mês fechado guarda a franquia que valia quando foi fechado pela primeira vez
@@ -64,6 +65,8 @@ Authentication (a linha de `perfis` some junto).
 
 "**Nova**" é a solicitação que o prestador ainda não recebeu; vira "Em andamento" sozinha com o "Recebido" (ou quando ele
 registra viatura ou horário). Não se escolhe à mão: no formulário e no banco ela já é "Em andamento".
+"**Retornando à unidade**" é a solicitação com retorno pedido (ou com a ambulância já no destino para buscar) e o paciente ainda
+não registrado de volta à UPA. Também é só da tela: no banco continua "Em andamento".
 
 A aba Acompanhamento mostra as solicitações **novas**, **em andamento** e as **finalizadas nos últimos 35 dias** (o suficiente para a
 janela de 24 h, reaberturas e o fechamento do mês anterior). As mais antigas continuam no banco: aparecem em Indicadores e

@@ -27,13 +27,13 @@ export default function Indicadores({ lista, config, destinos }) {
     [ind.concluidas, `concluídas (${pc(ind.concluidas)})`],
     [ind.negadas, `negados com retorno à origem (${pc(ind.negadas)})`, true],
     [ind.canceladas, `canceladas (${pc(ind.canceladas)})`],
-    [ind.andamento, 'em andamento'],
+    [ind.andamento + ind.retornando, 'em andamento (inclui retornando à unidade)'],
     [ind.atrasos, 'atrasos acima do limite', true],
   ]
   const mx = Math.max(1, ...ind.tempos.map((t) => t.minutos || 0))
   const { executadas, limite, excedentes } = ind.franquia
   const uso = limite ? Math.round((executadas / limite) * 100) : null
-  const desfechos = { 'Concluída': ind.concluidas, 'Negado – retorno': ind.negadas, Cancelada: ind.canceladas, 'Em andamento': ind.andamento, Nova: ind.novas }
+  const desfechos = { 'Concluída': ind.concluidas, 'Negado – retorno': ind.negadas, Cancelada: ind.canceladas, 'Em andamento': ind.andamento, 'Retornando à unidade': ind.retornando, Nova: ind.novas }
   return (
     <section>
       <div className="tools"><label style={{ flex: '0 1 220px' }}>Competência
@@ -57,7 +57,7 @@ export default function Indicadores({ lista, config, destinos }) {
             <span><b>{uso == null ? '—' : `${uso}%`}</b></span>
           </div>
           <p>{executadas} de {limite} trajetos executados no mês{fr.limite != null && ' (franquia congelada no fechamento)'}{excedentes > 0 && <> · <b style={{ color: 'var(--red)' }}>{excedentes} excedentes</b></>}.</p>
-          <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2, e negado com retorno à origem também conta 2. Conta como executado o trajeto com chegada da ambulância registrada, no mês dessa chegada. Canceladas antes da chegada não entram na contagem.</p>
+          <p className="hint">Cada trajeto conta como uma remoção: ida e volta conta 2, transferência com "Retorno para Unidade" conta 2, e negado com retorno à origem também conta 2. Conta como executado o trajeto com chegada da ambulância registrada, no mês dessa chegada. Canceladas antes da chegada não entram na contagem.</p>
         </div>
         <div className="box"><h3>Negados com retorno à origem, por destino</h3><Barras dados={ind.negadosPorDestino} vermelho /></div>
         <div className="box"><h3>Desfecho das solicitações</h3>
