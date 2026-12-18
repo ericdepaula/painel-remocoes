@@ -148,7 +148,8 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           <Campo ctx={ctx} nome="h_lib" tipo="data" />
         </fieldset>
 
-        {aceitaRetorno(f.tipo) && (
+        {/* Na Transferência o retorno só se indica depois de registrada (não é ida e volta por natureza). */}
+        {aceitaRetorno(f.tipo) && (ehIdaVolta(f.tipo) || solicitacao) && (
           <fieldset className="aval" id="aval"><legend>Retorno para Unidade <small>{ehIdaVolta(f.tipo) ? 'paciente aguardando no destino após a avaliação ou o exame' : 'paciente que precisa voltar do hospital para a UPA'}</small></legend>
             {solicitacao && <Seg ctx={ctx} nome="retorno" rotulo="Retorno para Unidade?" valor={retorno} onMudar={mudarRetorno} editavel={ed.has('h_cham2') && !travada} />}
             <Campo ctx={ctx} nome="h_lig" tipo="data" />

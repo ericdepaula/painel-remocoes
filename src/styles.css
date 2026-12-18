@@ -149,6 +149,14 @@ input,select,textarea{color:var(--ink);background:var(--campo);border:1px solid 
 input:hover,select:hover,textarea:hover{border-color:var(--cool)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 35%,transparent)}
 textarea{min-height:76px;resize:vertical}
+/* iPhone/iPad (Safari): data, hora e mês têm largura mínima própria e ignoram width:100%, saindo da caixa no celular.
+   -webkit-touch-callout só existe no Safari do iOS/iPadOS, então Chrome, Android e computador não mudam. */
+@supports (-webkit-touch-callout:none){
+input[type=date],input[type=datetime-local],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:1.5}
+input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}
+input::-webkit-datetime-edit{padding:0}
+select{max-width:100%}
+}
 .wide{grid-column:1/-1}
 .seg{display:flex;gap:6px}
 .seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:10px;min-height:44px;color:var(--ink);background:var(--campo);cursor:pointer;font-weight:500;transition:background-color .15s,border-color .15s}
