@@ -246,7 +246,7 @@ e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere 
 
 ## Situação atual (fase de testes, dezembro/2026)
 
-- Endereço do site: https://painel-remocoes.ericdepaula39.workers.dev (Cloudflare Worker `painel-remocoes`; cada push no `main`
+- Endereço do site: https://painel-remocoes.remocoes-zno.workers.dev (Cloudflare Worker `painel-remocoes`; cada push no `main`
   publica de novo). Se faltar alguma `VITE_*` no `.env.production`, o build para com "RECUSADO: build sem ...".
 - O site publicado usa o projeto Supabase de desenvolvimento (us-east-1), com dados fictícios. **Não lance dados reais de pacientes
   nele**: para isso, siga "Publicar em produção" (projeto em São Paulo).
