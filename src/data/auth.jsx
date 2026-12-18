@@ -12,16 +12,18 @@ const Ctx = createContext(null)
 const ESPERA_MAX = 30000
 const AVISO_FALHA = 'Sem conexão com o servidor. Tentando de novo…'
 
-// Devolve o perfil ou null (sem linha); lança erro se a consulta falhar.
+// Devolve { perfil, nome } ou null (sem linha); lança erro se a consulta falhar.
+// select('*'): perfis.nome (0013) entra quando existir, sem quebrar a leitura antes da migration.
 async function lerPerfil(userId) {
-  const { data, error } = await supabase.from('perfis').select('perfil').eq('user_id', userId).maybeSingle()
+  const { data, error } = await supabase.from('perfis').select('*').eq('user_id', userId).maybeSingle()
   if (error) throw new Error(error.message)
-  return data?.perfil ?? null
+  return data ? { perfil: data.perfil, nome: data.nome?.trim() || null } : null
 }
 
 export function AuthProvider({ children }) {
   const [sessao, setSessao] = useState(null)
   const [perfil, setPerfil] = useState(null)
+  const [nomeConta, setNomeConta] = useState(null) // perfis.nome: com ele, o painel não pede "Seu nome"
   const [carregando, setCarregando] = useState(true)
   const [erroPerfil, setErroPerfil] = useState(null)
 
@@ -40,7 +42,7 @@ export function AuthProvider({ children }) {
         const p = await lerPerfil(id)
         if (!vivo || usuario !== id) return
         lido = id; tentativas = 0
-        setPerfil(p); setErroPerfil(null); setCarregando(false)
+        setPerfil(p?.perfil ?? null); setNomeConta(p?.nome ?? null); setErroPerfil(null); setCarregando(false)
       } catch {
         if (!vivo || usuario !== id) return
         // Mantém o perfil anterior (se havia) e tenta de novo.
@@ -58,13 +60,13 @@ export function AuthProvider({ children }) {
       const id = s?.user?.id ?? null
       if (!id) {
         usuario = null; lido = null; tentativas = 0; clearTimeout(timer)
-        setPerfil(null); setErroPerfil(null); setCarregando(false)
+        setPerfil(null); setNomeConta(null); setErroPerfil(null); setCarregando(false)
         return
       }
       if (id === usuario && (lido === id || lendo === id)) return // mesmo usuário (ex.: TOKEN_REFRESHED)
       if (id !== usuario) { // login ou troca de usuário: perfil antigo não vale
         usuario = id; lido = null; tentativas = 0
-        setPerfil(null); setErroPerfil(null); setCarregando(true)
+        setPerfil(null); setNomeConta(null); setErroPerfil(null); setCarregando(true)
       }
       carregarPerfil(id)
     }
@@ -81,7 +83,7 @@ export function AuthProvider({ children }) {
   // Antes de encerrar a sessão (a RPC precisa dela), o aparelho passa a receber só o essencial.
   const sair = async () => { await reduzirAoEssencial(); return supabase.auth.signOut() }
 
-  return <Ctx.Provider value={{ sessao, perfil, carregando, erroPerfil, entrar, sair }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ sessao, perfil, nomeConta, carregando, erroPerfil, entrar, sair }}>{children}</Ctx.Provider>
 }
 
 export const useAuth = () => useContext(Ctx)

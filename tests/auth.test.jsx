@@ -27,7 +27,7 @@ import { AuthProvider, useAuth } from '../src/data/auth.jsx'
 
 function Sonda() {
   const a = useAuth()
-  return <pre data-testid="s">{JSON.stringify({ perfil: a.perfil, carregando: a.carregando, erroPerfil: a.erroPerfil, sessao: !!a.sessao })}</pre>
+  return <pre data-testid="s">{JSON.stringify({ perfil: a.perfil, nomeConta: a.nomeConta, carregando: a.carregando, erroPerfil: a.erroPerfil, sessao: !!a.sessao })}</pre>
 }
 const estado = () => JSON.parse(screen.getByTestId('s').textContent)
 const sessao = (id) => ({ user: { id } })
@@ -86,4 +86,17 @@ test('troca de usuário relê o perfil; SIGNED_OUT limpa', async () => {
   h.cb('SIGNED_OUT', null)
   await passar()
   expect(estado()).toMatchObject({ perfil: null, carregando: false, sessao: false })
+})
+
+test('nome da conta vem de perfis.nome (sem espaços); sem nome fica null', async () => {
+  h.respostas = [{ data: { perfil: 'upa', nome: '  Ana Souza ' }, error: null }]
+  render(<AuthProvider><Sonda /></AuthProvider>)
+  await passar()
+  expect(estado()).toMatchObject({ perfil: 'upa', nomeConta: 'Ana Souza' })
+})
+
+test('conta sem nome: nomeConta null', async () => {
+  render(<AuthProvider><Sonda /></AuthProvider>)
+  await passar()
+  expect(estado()).toMatchObject({ perfil: 'prestador', nomeConta: null })
 })

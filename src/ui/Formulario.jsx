@@ -14,8 +14,9 @@ const DIA = 24 * 3600e3
 const OUTRO = '__outro'
 
 export default function Formulario({ perfil, config, destinos = [], solicitacao, onSalvo }) {
-  const [nomeSalvo, setNomeSalvo] = useNome()
-  const [nome, setNome] = useState(nomeSalvo)
+  const [nomeSalvo, setNomeSalvo, nomeFixo] = useNome()
+  const [digitado, setNome] = useState(nomeSalvo)
+  const nome = nomeFixo ? nomeSalvo : digitado
   const inicial = solicitacao ? linhaParaForm(solicitacao) : VAZIO
   const [f, setF] = useState(inicial)
   const [outro, setOutro] = useState(!!solicitacao && !solicitacao.destino_id && !!solicitacao.destino_outro)
@@ -187,7 +188,9 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
         <div className="bar">
           <div className="msg" id="msg" role="status" style={msg.erro ? { color: 'var(--red)' } : undefined}>{msg.texto}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-            <label>Seu nome<input name="seu_nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></label>
+            {nomeFixo
+              ? <p className="conta-nome">Conectado como <strong>{nome}</strong></p>
+              : <label>Seu nome<input name="seu_nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></label>}
             {travada ? (
               perfil === 'gestao'
                 ? <button type="button" onClick={() => setReabrindo(true)}>Reabrir</button>

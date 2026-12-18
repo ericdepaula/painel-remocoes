@@ -159,6 +159,7 @@ input::-webkit-datetime-edit{padding:0}
 select{max-width:100%}
 }
 .wide{grid-column:1/-1}
+.conta-nome{margin:0;align-self:center;font-size:14px;color:var(--mut)}.conta-nome strong{color:var(--ink);font-weight:600}
 .seg{display:flex;gap:6px}
 .seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:10px;min-height:44px;color:var(--ink);background:var(--campo);cursor:pointer;font-weight:500;transition:background-color .15s,border-color .15s}
 .seg label:hover{border-color:var(--cool)}

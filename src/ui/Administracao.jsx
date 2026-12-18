@@ -9,7 +9,7 @@ import {
 } from '../lib/exportacao.js'
 
 export default function Administracao({ destinos, recarregar }) {
-  const [nome, setNome] = useNome()
+  const [nome, setNome, nomeFixo] = useNome()
   const [competencias, setCompetencias] = useState([])
   const [fechando, setFechando] = useState(null)
   const [reabrindo, setReabrindo] = useState(null)
@@ -66,7 +66,9 @@ export default function Administracao({ destinos, recarregar }) {
   return (
     <div className="admin">
       <div className="tools">
-        <label>Seu nome <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
+        {nomeFixo
+          ? <p className="conta-nome">Conectado como <strong>{nome}</strong></p>
+          : <label>Seu nome <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>}
         <p className="msg" role="status">{msg}</p>
         {erro && <p className="erro" role="alert">{erro}</p>}
       </div>

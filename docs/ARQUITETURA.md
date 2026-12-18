@@ -70,6 +70,7 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Alertas e criticidade (aguardando / atrasado / crítico: IOT ou vaga zero) | `src/lib/alertas.js` (`estadoAlerta`); recalculado a cada 30 s em `src/ui/Painel.jsx`; som em `useAlertaSonoro.js` |
 | Franquia (trajetos com chegada) e atrasos (só a ida, limite pelo tipo de vaga) | `src/lib/trajetos.js` (`contaFranquia`, `limiteAtraso`, `atrasos`) |
 | `tipo_vaga` é o que se escolhe; `vaga_zero` é calculada dela e alimenta alertas e push | `0012`: `sincronizar_vaga()` (trigger `t0_sincronizar_vaga`); `tipoVaga` em `src/lib/campos.js` |
+| Conta com nome assina sozinha; sem nome vale o "Seu nome" | `0013`: `perfis.nome`, `nome_da_conta()`, trigger `a0_nome_da_conta` (solicitacoes, historico, competencias, historico_competencias); `useNome` em `src/data/useNome.js` |
 | Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`); dados do mês por `src/data/useSolicitacoesDoMes.js` (abaixo) |
 | Exportação CSV | `src/lib/exportacao.js`, `csv.js` (tela `Administracao.jsx`) |
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |

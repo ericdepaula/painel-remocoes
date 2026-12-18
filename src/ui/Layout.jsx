@@ -29,7 +29,7 @@ const ROTULO = { upa: 'Profissional da UPA', prestador: 'Prestador de remoção'
 const NOVA = 'Nova solicitação'
 
 export default function Layout({ perfil }) {
-  const { sair } = useAuth()
+  const { sair, nomeConta } = useAuth()
   const celular = useCelular()
   const criaNova = ABAS_POR_PERFIL[perfil].includes(NOVA)
   const comBotao = celular && criaNova // celular: "Nova solicitação" vira o botão "+"
@@ -82,7 +82,7 @@ export default function Layout({ perfil }) {
           </div>
           <div className="perfil">
             <Notificacoes perfil={perfil} lista={lista} onAbrir={(linha) => { setSalvo(null); setAberta(linha) }} />
-            <MenuConta rotulo={ROTULO[perfil]} alerta={ehPrestador && !ativo}>
+            <MenuConta rotulo={nomeConta ? `${nomeConta} · ${ROTULO[perfil]}` : ROTULO[perfil]} alerta={ehPrestador && !ativo}>
               <div className="menu-grupo"><span className="menu-rotulo">Notificações</span><AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} /></div>
               <BotaoTema />
               <button className="sair" onClick={sair}>Sair</button>

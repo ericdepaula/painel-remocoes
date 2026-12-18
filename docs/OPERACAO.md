@@ -16,16 +16,28 @@ São 3 contas compartilhadas, uma por perfil (e-mails de função, ex.: `upa@...
 | `prestador` | só a tela Acompanhamento (todas as solicitações) | confirmar recebimento ("Recebido"); editar campos do prestador e o desfecho; recebe push (todas as alterações ou só o essencial) |
 | `gestao` | tudo | criar; editar campos da UPA e (se ligado) do prestador; reabrir solicitação; fechar/reabrir competência; administração; recebe push (padrão: só o essencial) |
 
-Cada pessoa informa o **"Seu nome"** na tela ao gravar; é ele que aparece no histórico.
+**Nome da conta (migration 0013):** a coluna `perfis.nome` liga um nome a cada login. Conta **com nome**: o painel
+mostra "Conectado como …" no lugar de "Seu nome", e o banco grava esse nome em toda alteração (solicitação, histórico,
+"Recebido", fechamento e reabertura de competência), mesmo que o aparelho mande outro. Conta **sem nome** (login
+compartilhado): cada pessoa informa o **"Seu nome"** ao gravar, como antes. Os logins não conseguem mudar o próprio nome.
 
 **Trocar senha:** Supabase Dashboard → Authentication → Users → o usuário → "Send password recovery" ou
-"Update user" (definir nova senha). **Adicionar uma pessoa/conta:** Authentication → Users → "Add user"
-(marque "Auto Confirm User") e depois, no SQL Editor:
+"Update user" (definir nova senha).
 
-```sql
-insert into public.perfis (user_id, perfil)
-values ('<UUID do usuário em Authentication>', '<upa | prestador | gestao>');
-```
+**Criar o login de uma pessoa:**
+1. Authentication → Users → "Add user" → "Create new user": e-mail e senha, marque "Auto Confirm User".
+2. Table Editor → tabela `perfis` → "Insert row": `user_id` = o UID do usuário (copie em Authentication → Users),
+   `perfil` = `upa`, `prestador` ou `gestao`, `nome` = nome como deve aparecer no histórico (ex.: `Ana Souza`).
+
+   Ou, no SQL Editor (busca o UID pelo e-mail):
+   ```sql
+   insert into public.perfis (user_id, perfil, nome)
+   select id, 'upa', 'Ana Souza' from auth.users where email = 'ana@exemplo.com';
+   ```
+
+**Dar nome a um login que já existe:** Table Editor → `perfis` → clique na célula `nome` da linha e digite; ou
+`update public.perfis set nome = 'Ana Souza' where user_id = (select id from auth.users where email = 'ana@exemplo.com');`
+Apagar o nome (deixar vazio) volta a conta para "Seu nome". A pessoa vê a mudança ao recarregar o painel.
 
 Sem a linha em `perfis` o usuário entra, mas não enxerga nada. Para remover acesso: apague o usuário em
 Authentication (a linha de `perfis` some junto).
