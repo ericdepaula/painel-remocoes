@@ -144,12 +144,13 @@ form{display:grid;gap:16px}
 fieldset{border:1px solid var(--line);background:var(--card);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 20px 22px;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 legend{grid-column:1/-1;float:left;width:100%;padding:0 0 10px;margin-bottom:2px;border-bottom:1px solid var(--line);align-items:center;font:700 18px/1.2 "Exo 2 Variable","Exo 2",sans-serif;color:var(--ink);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 legend small{font:400 14px system-ui,sans-serif;color:var(--mut)}
-label{display:grid;gap:5px;font-size:14px;color:var(--mut);font-weight:600}
+label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:14px;color:var(--mut);font-weight:600}
 input,select,textarea{color:var(--ink);background:var(--campo);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;font-weight:400;transition:border-color .15s,box-shadow .15s}
 input:hover,select:hover,textarea:hover{border-color:var(--cool)}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 35%,transparent)}
 textarea{min-height:76px;resize:vertical}
-/* iPhone/iPad (Safari): data, hora e mês têm largura mínima própria e ignoram width:100%, saindo da caixa no celular.
+/* iPhone/iPad (Safari): data, hora e mês têm largura mínima própria e ignoram width:100%, saindo da caixa no celular
+   (confirmado pelo dono em 12/2026). A coluna do label (minmax(0,1fr), acima) também impede o campo de alargar a caixa.
    -webkit-touch-callout só existe no Safari do iOS/iPadOS, então Chrome, Android e computador não mudam. */
 @supports (-webkit-touch-callout:none){
 input[type=date],input[type=datetime-local],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;line-height:1.5}
