@@ -104,6 +104,15 @@ test('data de nascimento preenche a idade, e as duas vão para o banco', async (
   expect(api.criarSolicitacao.mock.calls[0][0]).toMatchObject({ data_nascimento: '2026-04-18', idade: '8 meses' })
 })
 
+test('corrigir a data numa solicitação antiga calcula a idade no dia da remoção, não hoje', () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2027, 1, 15, 10)) // hoje: 15/02/2027, já seriam 10 meses
+  const { container } = montar('upa', { ...base, criado_em: '2026-12-01T12:00:00Z' })
+  fireEvent.change(campo(container, 'data_nascimento'), { target: { value: '2026-04-01' } })
+  vi.useRealTimers()
+  expect(campo(container, 'idade').value).toBe('8 meses')
+})
+
 test('sem data de nascimento a idade é digitada; apagar a data libera e limpa a idade', () => {
   const { container } = montar('upa', null)
   expect(campo(container, 'idade')).toBeEnabled()
