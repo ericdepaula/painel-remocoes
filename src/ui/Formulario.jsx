@@ -114,10 +114,10 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
         <fieldset><legend>Paciente e regulação <span className="tag">Preenchimento: UPA</span></legend>
           <Campo ctx={ctx} nome="sisreg" inputMode="numeric" />
           <Campo ctx={ctx} nome="nome" wide required />
-          {/* A data preenche a Idade; sem a data, a Idade é digitada (0014). */}
+          {/* Com data, a Idade é calculada e fica travada; sem a data (paciente sem documento), é digitada (0014). */}
           <Campo ctx={ctx} nome="data_nascimento" type="date" max={new Date().toLocaleDateString('sv')}
-            onChange={(e) => { set('data_nascimento', e.target.value); const i = idadePorNascimento(e.target.value); if (i) set('idade', i) }} />
-          <Campo ctx={ctx} nome="idade" placeholder="ex.: 8 meses ou 67 anos" />
+            onChange={(e) => { set('data_nascimento', e.target.value); set('idade', idadePorNascimento(e.target.value)) }} />
+          <Campo ctx={ctx} nome="idade" travado={!!f.data_nascimento} placeholder="ex.: 8 meses ou 67 anos" />
           <Campo ctx={ctx} nome="hd" wide />
           <Campo ctx={ctx} nome="recurso" opcoes={RECURSOS} />
           <Campo ctx={ctx} nome="tipo" opcoes={TIPOS} />

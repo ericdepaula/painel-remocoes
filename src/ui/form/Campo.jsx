@@ -8,8 +8,8 @@ function Tag({ ctx, nome }) {
   return ctx.gestao.includes(nome) ? <span className="tag">preenchido pela gestão</span> : null
 }
 
-export function Campo({ ctx, nome, tipo = 'text', opcoes, wide, rotulo = ROTULOS[nome], vazio, ...resto }) {
-  const off = !livre(ctx, nome)
+export function Campo({ ctx, nome, tipo = 'text', opcoes, wide, rotulo = ROTULOS[nome], vazio, travado, ...resto }) {
+  const off = travado || !livre(ctx, nome)
   const comum = { name: nome, value: ctx.f[nome] ?? '', disabled: off, onChange: (e) => ctx.set(nome, e.target.value), ...resto }
   let ctl
   if (opcoes) {

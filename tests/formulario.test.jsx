@@ -96,11 +96,22 @@ test('data de nascimento preenche a idade, e as duas vão para o banco', async (
   fireEvent.change(campo(container, 'nome'), { target: { value: 'Bebê' } })
   fireEvent.change(campo(container, 'data_nascimento'), { target: { value: '2026-04-18' } })
   expect(campo(container, 'idade').value).toBe('8 meses')
+  expect(campo(container, 'idade')).toBeDisabled()
   fireEvent.change(campo(container, 'tipo_vaga'), { target: { value: 'UTI' } })
   fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
   vi.useRealTimers()
   await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
   expect(api.criarSolicitacao.mock.calls[0][0]).toMatchObject({ data_nascimento: '2026-04-18', idade: '8 meses' })
+})
+
+test('sem data de nascimento a idade é digitada; apagar a data libera e limpa a idade', () => {
+  const { container } = montar('upa', null)
+  expect(campo(container, 'idade')).toBeEnabled()
+  fireEvent.change(campo(container, 'data_nascimento'), { target: { value: '1990-01-01' } })
+  expect(campo(container, 'idade')).toBeDisabled()
+  fireEvent.change(campo(container, 'data_nascimento'), { target: { value: '' } })
+  expect(campo(container, 'idade')).toBeEnabled()
+  expect(campo(container, 'idade').value).toBe('')
 })
 
 test('nova solicitação sem tipo de vaga: pede o tipo e não grava', () => {
