@@ -7,6 +7,7 @@ import { mesAtual } from '../lib/tempo.js'
 import {
   COLUNAS_SOLICITACOES, COLUNAS_HISTORICO, ROTULOS_HISTORICO, linhasSolicitacoes, linhasHistorico,
 } from '../lib/exportacao.js'
+import { popup } from './Popups.jsx'
 
 export default function Administracao({ destinos, recarregar }) {
   const [nome, setNome, nomeFixo] = useNome()
@@ -16,19 +17,16 @@ export default function Administracao({ destinos, recarregar }) {
   const [motivo, setMotivo] = useState('')
   const [novoDestino, setNovoDestino] = useState('')
   const [mesExport, setMesExport] = useState(mesAtual())
-  const [msg, setMsg] = useState('')
-  const [erro, setErro] = useState('')
 
   const carregarCompetencias = useCallback(async () => {
-    try { setCompetencias(await api.listarCompetencias()) } catch (e) { setErro(e.message) }
+    try { setCompetencias(await api.listarCompetencias()) } catch (e) { popup(e.message, true) }
   }, [])
   useEffect(() => { carregarCompetencias() }, [carregarCompetencias])
 
   // Executa uma ação de gestão: exige nome, mostra sucesso/erro.
   async function agir(fn, ok, { exigeNome = true } = {}) {
-    setMsg(''); setErro('')
-    if (exigeNome && !nome.trim()) { setErro('Informe "Seu nome" antes de continuar.'); return false }
-    try { await fn(); setMsg(ok); return true } catch (e) { setErro(e.message); return false }
+    if (exigeNome && !nome.trim()) { popup('Informe "Seu nome" antes de continuar.', true); return false }
+    try { await fn(); popup(ok); return true } catch (e) { popup(e.message, true); return false }
   }
 
   async function fechar(mes) {
@@ -37,7 +35,7 @@ export default function Administracao({ destinos, recarregar }) {
     }
   }
   async function reabrir(mes) {
-    if (!motivo.trim()) { setErro('Informe o motivo da reabertura.'); return }
+    if (!motivo.trim()) { popup('Informe o motivo da reabertura.', true); return }
     if (await agir(() => api.reabrirCompetencia(mes, motivo.trim(), nome.trim()), `Competência ${mes} reaberta.`)) {
       setReabrindo(null); setMotivo(''); carregarCompetencias(); recarregar?.()
     }
@@ -51,7 +49,7 @@ export default function Administracao({ destinos, recarregar }) {
     if (await agir(() => api.alternarDestino(d.id, !d.ativo), 'Destino atualizado.', { exigeNome: false })) recarregar?.()
   }
   async function exportar(tipo) {
-    if (!/^\d{4}-\d{2}$/.test(mesExport)) { setErro('Escolha o mês a exportar.'); return }
+    if (!/^\d{4}-\d{2}$/.test(mesExport)) { popup('Escolha o mês a exportar.', true); return }
     await agir(async () => {
       if (tipo === 'sol') {
         const l = await api.buscarSolicitacoesDoMes(mesExport)
@@ -69,8 +67,6 @@ export default function Administracao({ destinos, recarregar }) {
         {nomeFixo
           ? <p className="conta-nome">Conectado como <strong>{nome}</strong></p>
           : <label>Seu nome <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>}
-        <p className="msg" role="status">{msg}</p>
-        {erro && <p className="erro" role="alert">{erro}</p>}
       </div>
 
       <fieldset>

@@ -13,17 +13,18 @@ vi.mock('../src/data/useSolicitacoes.js', () => ({
 vi.mock('../src/ui/AtivarAlertas.jsx', () => ({ default: () => null, alertasAtivos: () => false }))
 vi.mock('../src/ui/useAlertaSonoro.js', () => ({ useAlertaSonoro: () => {} }))
 vi.mock('../src/ui/Painel.jsx', () => ({ default: ({ onAbrir }) => <><p>lista de acompanhamento</p><button onClick={() => onAbrir({ id: 'REM-9' })}>abrir REM-9</button></> }))
-// Formulário falso: "Salvar" grava com sucesso; "Salvar com erro" não chama onSalvo (como no erro real).
-vi.mock('../src/ui/Formulario.jsx', () => ({
-  default: ({ solicitacao, onSalvo }) => (
+// Formulário falso: "Salvar" avisa em popup e chama onSalvo; "Salvar com erro" só avisa (como o real).
+vi.mock('../src/ui/Formulario.jsx', async () => {
+  const { popup } = await import('../src/ui/Popups.jsx')
+  return { default: ({ solicitacao, onSalvo }) => (
     <div>
       <p>{solicitacao ? `editando ${solicitacao.id}` : 'formulário novo'}</p>
       <input aria-label="campo" />
-      <button onClick={() => onSalvo?.({ id: 'REM-1' })}>Salvar</button>
-      <button onClick={() => {}}>Salvar com erro</button>
+      <button onClick={() => { popup('REM-1 salva.'); onSalvo?.({ id: 'REM-1' }) }}>Salvar</button>
+      <button onClick={() => popup('Informe seu nome', true)}>Salvar com erro</button>
     </div>
-  ),
-}))
+  ) }
+})
 import Layout from '../src/ui/Layout.jsx'
 
 // matchMedia falso com `change` disparável.
@@ -119,7 +120,7 @@ test('botão + abre o formulário novo com Voltar à lista e some; Voltar retorn
   expect(botaoNova()).toBeInTheDocument()
 })
 
-test('salvar pelo + volta ao Acompanhamento e avisa "REM-1 salva." por 4 s', () => {
+test('salvar pelo + volta ao Acompanhamento e o popup "REM-1 salva." some em 4 s', () => {
   vi.useFakeTimers()
   simularTela(true)
   render(<Layout perfil="upa" />)
@@ -143,13 +144,32 @@ test('aviso de salvo: a região role=status já existe antes do texto (leitor de
   expect(regiao).toHaveTextContent('REM-1 salva.')
 })
 
-test('erro ao salvar pelo +: continua no formulário', () => {
+test('erro ao salvar pelo +: continua no formulário, com popup de erro', () => {
   simularTela(true)
   render(<Layout perfil="upa" />)
   fireEvent.click(botaoNova())
   fireEvent.click(screen.getByRole('button', { name: 'Salvar com erro' }))
   expect(screen.getByText('formulário novo')).toBeInTheDocument()
-  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  expect(screen.getByRole('alert')).toHaveTextContent('Informe seu nome')
+})
+
+test.each([true, false])('salvar uma solicitação aberta volta ao Acompanhamento (celular: %s)', (celular) => {
+  simularTela(celular)
+  render(<Layout perfil="upa" />)
+  if (!celular) fireEvent.click(aba('Acompanhamento'))
+  fireEvent.click(screen.getByRole('button', { name: 'abrir REM-9' }))
+  expect(screen.getByText('editando REM-9')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('REM-1 salva.')
+})
+
+test('computador: salvar uma nova solicitação vai para a aba Acompanhamento', () => {
+  simularTela(false)
+  render(<Layout perfil="gestao" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+  expect(aba('Acompanhamento')).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
 })
 
 test('computador → celular com Nova solicitação ativa: o formulário continua, com o que foi digitado', () => {

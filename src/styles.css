@@ -137,8 +137,17 @@ main.wrap.com-barra{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
 .mais:active span{transform:scale(.95)}
 @media (max-width:374px){.barra{padding:0 4px}.barra-lado button{font-size:10.5px}}
 @media (max-width:350px){.barra-lado button{font-size:10px;letter-spacing:-.02em}.barra.com-mais .barra-lado:first-child{margin-right:35px}.barra.com-mais .barra-lado:last-child{margin-left:35px}}
-.salvo:empty{margin:0;padding:0;border:0;box-shadow:none}
-.salvo{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:10px;padding:12px 16px;box-shadow:var(--sombra);font-weight:600}
+/* popups de aviso (Popups.jsx): canto superior direito, logo abaixo do cabeçalho fixo */
+.popups{position:fixed;z-index:20;right:20px;top:132px;width:min(380px,calc(100vw - 24px));display:grid;gap:10px;pointer-events:none}
+.popup{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:inset 5px 0 0 var(--ok),0 10px 30px rgb(0 0 0/.18);padding:12px 10px 12px 16px;font-weight:600;font-size:15px;line-height:1.35;animation:popup-entra .18s ease-out}
+.popup.erro{box-shadow:inset 5px 0 0 var(--red),0 10px 30px rgb(0 0 0/.18)}
+.popup-ic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ok);font:800 14px/1 system-ui,sans-serif}
+.popup.erro .popup-ic{background:var(--red)}
+.popup-tx{flex:1;overflow-wrap:anywhere}
+.popup-x{flex:none;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;padding:4px 8px;min-height:0;cursor:pointer}
+@keyframes popup-entra{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.popup{animation:none}}
+@media (max-width:640px){.popups{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));width:auto;top:calc(74px + env(safe-area-inset-top))}}
 .view[hidden]{display:none}
 form{display:grid;gap:16px}
 fieldset{border:1px solid var(--line);background:var(--card);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 20px 22px;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
@@ -233,8 +242,6 @@ tr.critico .st.and,tr.critico .st.nova,tr.critico .st.ret{--c:var(--red)}
 .admin .tools{margin:0;align-items:end}
 .admin fieldset .tools{padding-top:12px}
 .admin .tools label{flex:0 1 280px}
-.admin .tools .msg{margin:0;align-self:center}
-.erro{margin:0;align-self:center;font-size:14px;font-weight:600;color:var(--red)}
 .item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 0}
 .item+.item{border-top:1px solid var(--line)}
 .item-nome{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

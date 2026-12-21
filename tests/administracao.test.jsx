@@ -14,10 +14,11 @@ vi.mock('../src/data/api.js', () => ({
 }))
 import * as api from '../src/data/api.js'
 import Administracao from '../src/ui/Administracao.jsx'
+import Popups from '../src/ui/Popups.jsx'
 
 const destinos = [{ id: 1, nome: 'Hosp A', ativo: true }]
 const recarregar = vi.fn()
-const montar = () => render(<Administracao destinos={destinos} recarregar={recarregar} />)
+const montar = () => render(<><Administracao destinos={destinos} recarregar={recarregar} /><Popups /></>)
 
 beforeEach(() => { localStorage.clear(); localStorage.setItem('remocoes-nome', 'Gil'); vi.clearAllMocks() })
 

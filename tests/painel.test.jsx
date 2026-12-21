@@ -7,6 +7,7 @@ vi.mock('../src/ui/Notificacoes.jsx', () => ({ default: () => null }))
 vi.mock('../src/data/api.js', () => ({ confirmarRecebimento: vi.fn().mockResolvedValue({}) }))
 import { confirmarRecebimento } from '../src/data/api.js'
 import Painel from '../src/ui/Painel.jsx'
+import Popups from '../src/ui/Popups.jsx'
 
 const AGORA = new Date('2026-12-14T15:00:00Z')
 const config = { limite_confirmacao_min: 5 }
@@ -136,7 +137,7 @@ test('Recebido com falha mostra erro; duplo clique chama uma vez', async () => {
   localStorage.setItem('remocoes-nome', 'Carlos')
   let rejeita
   confirmarRecebimento.mockImplementationOnce(() => new Promise((_, rej) => { rejeita = rej }))
-  render(<Painel perfil="prestador" lista={[sol('REM-1')]} config={config} onAbrir={() => {}} />)
+  render(<><Painel perfil="prestador" lista={[sol('REM-1')]} config={config} onAbrir={() => {}} /><Popups /></>)
   const b = screen.getByRole('button', { name: 'Recebido' })
   fireEvent.click(b); fireEvent.click(b)
   expect(confirmarRecebimento).toHaveBeenCalledTimes(1)

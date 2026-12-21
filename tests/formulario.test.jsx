@@ -10,6 +10,7 @@ vi.mock('../src/data/api.js', () => ({
 }))
 import * as api from '../src/data/api.js'
 import Formulario from '../src/ui/Formulario.jsx'
+import Popups from '../src/ui/Popups.jsx'
 
 const destinos = [{ id: 1, nome: 'Hospital A', ativo: true }, { id: 2, nome: 'Hospital B', ativo: false }]
 const config = { gestao_edita_prestador: true }
@@ -19,7 +20,7 @@ const base = {
 }
 const campo = (c, n) => c.querySelector(`[name="${n}"]`)
 const montar = (perfil, solicitacao = base, extra = {}) =>
-  render(<Formulario perfil={perfil} config={config} destinos={destinos} solicitacao={solicitacao} onSalvo={vi.fn()} {...extra} />)
+  render(<><Formulario perfil={perfil} config={config} destinos={destinos} solicitacao={solicitacao} onSalvo={vi.fn()} {...extra} /><Popups /></>)
 
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); localStorage.setItem('remocoes-nome', 'Carlos') })
 
@@ -136,13 +137,13 @@ test('"Retorno para Unidade" também na Transferência, sem a exigência de reto
   expect(alta.container.querySelector('#aval')).toBeNull()
 })
 
-test('erro do banco aparece em #msg', async () => {
+test('erro do banco aparece em popup de erro', async () => {
   api.atualizarSolicitacao.mockRejectedValueOnce(new Error('horário inválido'))
   const { container } = montar('prestador')
   fireEvent.change(campo(container, 'viat'), { target: { value: 'X' } })
   fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
   expect(await screen.findByText('horário inválido')).toBeInTheDocument()
-  expect(container.querySelector('#msg')).toHaveStyle({ color: 'var(--red)' })
+  expect(screen.getByRole('alert')).toHaveTextContent('horário inválido')
 })
 
 test('cancelado: Sim define desf e mostra bloco de cancelamento', async () => {

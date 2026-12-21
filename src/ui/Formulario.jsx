@@ -8,6 +8,7 @@ import { paraInputLocal } from '../lib/tempo.js'
 import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
 import { Campo, Seg } from './form/Campo.jsx'
 import Historico from './Historico.jsx'
+import { popup } from './Popups.jsx'
 
 const VAZIO = { recurso: RECURSOS[0], tipo: TIPOS[0], desf: SITUACOES[0] }
 const DIA = 24 * 3600e3
@@ -20,7 +21,6 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const inicial = solicitacao ? linhaParaForm(solicitacao) : VAZIO
   const [f, setF] = useState(inicial)
   const [outro, setOutro] = useState(!!solicitacao && !solicitacao.destino_id && !!solicitacao.destino_outro)
-  const [msg, setMsg] = useState({ texto: '', erro: false })
   const [reabrindo, setReabrindo] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [gravacoes, setGravacoes] = useState(0) // conta salvamentos/reaberturas para atualizar o histórico
@@ -43,7 +43,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const travada = !!solicitacao?.finalizado_em && Date.now() - Date.parse(solicitacao.finalizado_em) > DIA
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }))
   const ctx = { f, set, ed, gestao: solicitacao?.campos_gestao ?? [], travada }
-  const avisoErro = (texto) => setMsg({ texto, erro: true })
+  const avisoErro = (texto) => popup(texto, true)
 
   if (perfil === 'prestador' && !solicitacao) {
     return <div id="aviso">No perfil do prestador não é possível abrir solicitações. Selecione uma remoção na aba Acompanhamento para registrar os horários de responsabilidade da prestadora e, quando for o caso, o desfecho ou o cancelamento.</div>
@@ -73,7 +73,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
       let linha
       if (solicitacao) {
         const diff = diferenca(base.current, f, ed)
-        if (!Object.keys(diff).length) return setMsg({ texto: 'Nada para salvar', erro: false })
+        if (!Object.keys(diff).length) return popup('Nada para salvar')
         if (diff.desf === 'Cancelada' && (!f.mot_canc || !f.canc_por)) return avisoErro('Informe quem cancelou e o motivo do cancelamento.')
         linha = await atualizarSolicitacao(solicitacao.id, formParaLinha(diff), quem)
         base.current = { ...base.current, ...diff }
@@ -84,7 +84,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
       }
       setNomeSalvo(quem)
       setGravacoes((n) => n + 1)
-      setMsg({ texto: `${linha?.id ?? solicitacao.id} salva.`, erro: false })
+      popup(`${linha?.id ?? solicitacao.id} salva.`)
       onSalvo?.(linha)
     } catch (err) {
       avisoErro(err.message)
@@ -98,7 +98,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
       await reabrirSolicitacao(solicitacao.id, motivo.trim(), nome.trim())
       setReabrindo(false); setMotivo('')
       setGravacoes((n) => n + 1)
-      setMsg({ texto: 'Solicitação reaberta.', erro: false })
+      popup('Solicitação reaberta.')
     } catch (err) {
       avisoErro(err.message)
     }
@@ -186,8 +186,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
         </fieldset>
 
         <div className="bar">
-          <div className="msg" id="msg" role="status" style={msg.erro ? { color: 'var(--red)' } : undefined}>{msg.texto}</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginLeft: 'auto' }}>
             {nomeFixo
               ? <p className="conta-nome">Conectado como <strong>{nome}</strong></p>
               : <label>Seu nome<input name="seu_nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></label>}

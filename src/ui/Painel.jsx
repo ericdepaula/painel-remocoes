@@ -6,6 +6,7 @@ import { NOVA, RETORNANDO, SITUACOES_TELA, situacao } from '../lib/situacao.js'
 import { formatarCurto } from '../lib/tempo.js'
 import { confirmarRecebimento } from '../data/api.js'
 import { useNome } from '../data/useNome.js'
+import { popup } from './Popups.jsx'
 
 const CLASSE_SIT = { [NOVA]: 'nova', 'Em andamento': 'and', [RETORNANDO]: 'ret', Cancelada: 'can' }
 const classeSit = (d) => CLASSE_SIT[d] || (d?.startsWith('Concl') ? 'ok' : 'neg')
@@ -14,7 +15,6 @@ const curto = (d) => (d || '').split(' –')[0]
 export default function Painel({ perfil, lista, config, onAbrir }) {
   const [nome, setNome] = useNome()
   const [enviando, setEnviando] = useState({}) // ids com confirmação em andamento
-  const [erro, setErro] = useState('')
   const [pedirNome, setPedirNome] = useState(false)
   const [busca, setBusca] = useState('')
   const [sit, setSit] = useState('')
@@ -34,12 +34,11 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
     if (!nome.trim()) { setPedirNome(true); return }
     if (enviando[r.id]) return
     setEnviando((m) => ({ ...m, [r.id]: true }))
-    setErro('')
     try {
       await confirmarRecebimento(r.id, perna, nome)
       setPedirNome(false)
     } catch (err) {
-      setErro(err?.message || 'Não foi possível confirmar o recebimento.')
+      popup(err?.message || 'Não foi possível confirmar o recebimento.', true)
     } finally {
       setEnviando((m) => ({ ...m, [r.id]: false }))
     }
@@ -59,7 +58,6 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
           <label>Seu nome <input aria-label="Seu nome" placeholder="Informe seu nome para confirmar o recebimento" value={nome} onChange={(e) => setNome(e.target.value)} /></label>
         </div>
       )}
-      {erro && <p className="pend" role="alert">{erro}</p>}
       <table className="stack">
         <thead><tr><th>Nº</th><th>Paciente</th><th>Recurso / tipo</th><th>Destino</th><th>Chamado</th><th>Viatura / chegada na UPA</th><th>Situação</th></tr></thead>
         <tbody>

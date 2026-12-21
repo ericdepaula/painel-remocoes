@@ -1,8 +1,8 @@
 // Cabeçalho + navegação por perfil (identidade InSaúde): abas no topo no computador, BarraCelular embaixo no celular.
 // Mantém a solicitação aberta para edição (`aberta`), sincronizada com o tempo real.
 // No celular (useCelular), UPA e gestão abrem no Acompanhamento: a aba "Nova solicitação" vira o
-// botão "+" no centro da barra, e salvar uma nova solicitação volta à lista com o aviso
-// "<id> salva.". A barra some com uma solicitação aberta, para não cobrir os campos. No computador as abas são as de ABAS_POR_PERFIL, como sempre.
+// botão "+" no centro da barra. Salvar (nova ou alteração, qualquer largura) volta ao Acompanhamento;
+// o aviso "<id> salva." sai em popup (Popups.jsx). A barra some com uma solicitação aberta, para não cobrir os campos. No computador as abas são as de ABAS_POR_PERFIL, como sempre.
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
 import { useAuth } from '../data/auth.jsx'
@@ -19,6 +19,7 @@ import BotaoTema from './BotaoTema.jsx'
 import Notificacoes from './Notificacoes.jsx'
 import MenuConta from './MenuConta.jsx'
 import BarraCelular from './BarraCelular.jsx'
+import Popups from './Popups.jsx'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
@@ -41,12 +42,6 @@ export default function Layout({ perfil }) {
   const novaAberta = criaNova && escolhida === NOVA
   // Aba destacada: no celular a "Nova solicitação" não é aba -> a primeira (Acompanhamento).
   const ativa = abas.includes(escolhida) ? escolhida : abas[0]
-  const [salvo, setSalvo] = useState(null) // "<id> salva." depois de salvar pelo "+"
-  useEffect(() => {
-    if (!salvo) return undefined
-    const id = setTimeout(() => setSalvo(null), 4000)
-    return () => clearTimeout(id)
-  }, [salvo])
   const { lista, config, destinos, recarregar } = useSolicitacoes()
   const [aberta, setAberta] = useState(null) // o Painel chama setAberta(linha) ao clicar numa linha
   const [ativo, setAtivo] = useState(alertasAtivos)
@@ -63,15 +58,12 @@ export default function Layout({ perfil }) {
   useEffect(() => {
     setAberta((a) => (a ? lista.find((r) => r.id === a.id) ?? a : a))
   }, [lista])
-  const props = { perfil, config, destinos, onSalvo: setAberta }
-  const novaPeloBotao = (linha) => {
-    setAtiva('Acompanhamento')
-    setSalvo(`${linha?.id ?? 'Solicitação'} salva.`)
-  }
+  const voltarAoAcompanhamento = () => { setAberta(null); setAtiva('Acompanhamento') }
+  const props = { perfil, config, destinos, onSalvo: voltarAoAcompanhamento }
   const escolher = (a) => { setAtiva(a); setAberta(null) }
   const temAbas = abas.length > 1 || comBotao // prestador só tem o Acompanhamento: sem navegação
   const comBarra = celular && temAbas && !aberta && !novaAberta
-  const abrirNova = () => { setAberta(null); setSalvo(null); setAtiva(NOVA) }
+  const abrirNova = () => { setAberta(null); setAtiva(NOVA) }
   return (
     <>
       <header className="topo">
@@ -81,7 +73,7 @@ export default function Layout({ perfil }) {
             <div><h1>Controle de remoções</h1><p>UPA Zona Noroeste</p></div>
           </div>
           <div className="perfil">
-            <Notificacoes perfil={perfil} lista={lista} onAbrir={(linha) => { setSalvo(null); setAberta(linha) }} />
+            <Notificacoes perfil={perfil} lista={lista} onAbrir={setAberta} />
             <MenuConta rotulo={nomeConta ? `${nomeConta} · ${ROTULO[perfil]}` : ROTULO[perfil]} alerta={ehPrestador && !ativo}>
               <div className="menu-grupo"><span className="menu-rotulo">Notificações</span><AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} /></div>
               <BotaoTema />
@@ -102,8 +94,6 @@ export default function Layout({ perfil }) {
         )}
       </header>
       <main className={comBarra ? 'wrap com-barra' : 'wrap'}>
-        {/* Região de aviso sempre presente no celular: leitores de tela anunciam a MUDANÇA do texto. */}
-        {comBotao && <p role="status" className="salvo">{salvo}</p>}
         {aberta ? (
           <>
             <button className="voltar" onClick={() => setAberta(null)}>← Voltar à lista</button>
@@ -112,10 +102,11 @@ export default function Layout({ perfil }) {
         ) : novaAberta ? (
           <>
             {comBotao && <button className="voltar" onClick={() => setAtiva('Acompanhamento')}>← Voltar à lista</button>}
-            <Formulario key="nova" solicitacao={null} {...props} onSalvo={comBotao ? novaPeloBotao : setAberta} />
+            <Formulario key="nova" solicitacao={null} {...props} />
           </>
         ) : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' ? <Administracao destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
       </main>
+      <Popups />
       {comBarra && <BarraCelular abas={abas} ativa={ativa} onEscolher={escolher} onNova={comBotao ? abrirNova : undefined} />}
     </>
   )
