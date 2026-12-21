@@ -66,6 +66,8 @@ src/lib/        regras puras em JS (campos, alertas, trajetos/franquia, indicado
 src/data/       acesso ao Supabase: cliente, login, carga + realtime, gravações/RPCs, push
 src/ui/         telas React (Login, Formulario, Painel, Indicadores, Atrasos, Administracao...)
 supabase/migrations/   0001 esquema · 0002 permissões · 0003 histórico · 0004 regras/RPCs · 0005 push · 0006 ajustes da revisão final · 0007 push para todos os perfis
+                       0008 push do "Recebido" · 0009 avisos pendentes · 0010 franquia por competência · 0011 config só no banco
+                       0012 tipo de vaga · 0013 nome da conta · 0014 data de nascimento e idade em texto
 supabase/tests/        testes pgTAP das migrations
 supabase/seed.sql      dados de teste (SÓ desenvolvimento)
 supabase/functions/notificar-prestador/   Edge Function que envia o Web Push (`mensagem.ts` monta os textos)

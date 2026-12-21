@@ -20,7 +20,8 @@ são escolhas feitas sem consulta e melhorias pequenas que ficaram para depois.
 ## Pequenas pendências (melhorias futuras)
 
 **Interface**
-- Formulário: campo "Outro" do destino não se atualiza por realtime; mensagens vermelhas não somem ao editar; depois de criar, a aba "Nova" mostra a edição em vez de um formulário em branco.
+- Formulário: campo "Outro" do destino não se atualiza por realtime. (Resolvidos em 12/2026: os avisos viraram popups que somem sozinhos, e salvar volta ao Acompanhamento.)
+- Idade digitada sem data de nascimento: "0" vira "0 anos" e "8" vira "8 anos" (só o número = anos); o campo mostra o exemplo "8 meses ou 67 anos".
 - Histórico mostra booleanos como true/false e o destino como número.
 - Linhas do painel sem acesso por teclado (igual ao protótipo); perna de volta sem rótulo "retorno".
 - Dois relógios de 30 s (Layout e Painel) podem ficar dessincronizados.

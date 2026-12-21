@@ -42,7 +42,7 @@ O frontend envia só os campos alterados e mostra a mensagem de erro do banco (j
 | `competencias` | `mes` ('AAAA-MM'), `fechada`, `fechada_em`, `fechada_por_nome`, `franquia` (congelada no 1º fechamento; null = mês aberto, usa `config.franquia`). |
 | `historico_competencias` | Fechamentos/reaberturas: `mes`, `acao`, `motivo`, `nome`, `em`. |
 | `contador_diario` | `dia`, `n`: só o banco escreve (numeração). |
-| `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_sai2`, `h_ret`, `h_lib2`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. |
+| `solicitacoes` | `id` (REM-AAAAMMDD-NN), campos da UPA, do prestador, retorno (`h_lig`, `h_cham2`, `h_confirm2`, `viat2`, `h_busca`, `h_sai2`, `h_ret`, `h_lib2`), desfecho (`desf`, `canc_por`, `h_canc`, `mot_canc`, `mot_det`, `obs`), sistema (`criado_em`, `criado_por_nome`, `editado_por_nome`, `finalizado_em`, `competencia`, `campos_gestao`). Todo `h_*` é `timestamptz`. `idade` é **texto** ("8 meses", "67 anos") e `data_nascimento` é `date` (0014). |
 | `historico` | Uma linha por campo alterado: `solicitacao_id`, `campo`, `valor_anterior`, `valor_novo`, `perfil`, `nome`, `em`. |
 | `push_inscricoes` | `endpoint`, `p256dh`, `auth`, `user_id`, `modo` (`todas`/`essencial`, padrão `todas`): um aparelho de qualquer perfil por linha. Sem INSERT direto: só pela RPC `registrar_push` (0007). |
 
@@ -71,6 +71,8 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 | Franquia (trajetos com chegada) e atrasos (só a ida, limite pelo tipo de vaga) | `src/lib/trajetos.js` (`contaFranquia`, `limiteAtraso`, `atrasos`) |
 | `tipo_vaga` é o que se escolhe; `vaga_zero` é calculada dela e alimenta alertas e push | `0012`: `sincronizar_vaga()` (trigger `t0_sincronizar_vaga`); `tipoVaga` em `src/lib/campos.js` |
 | Conta com nome assina sozinha; sem nome vale o "Seu nome" | `0013`: `perfis.nome`, `nome_da_conta()`, trigger `a0_nome_da_conta` (solicitacoes, historico, competencias, historico_competencias); `useNome` em `src/data/useNome.js` |
+| Data de nascimento (opcional, nunca no futuro) e idade em texto. Com a data, a tela calcula a idade ("12 dias", "8 meses", "1 ano e 4 meses", "67 anos") e trava o campo Idade; em solicitação já existente o cálculo vai até `criado_em` (idade no dia da remoção). Sem a data, a idade é digitada; só o número vira "N anos" | `0014` (coluna, check da data, `checar_campos`); `src/lib/idade.js` (`idadePorNascimento`, `dataBR`); `Formulario.jsx`; `formParaLinha` em `src/lib/form.js` |
+| Depois de salvar, volta ao Acompanhamento (todos os perfis, computador e celular); com erro, fica no formulário. Avisos de ação (salvo, erro, nada para salvar, Administração, "Recebido") são popups no canto: sucesso some em 4 s, erro em 8 s, × fecha, o mesmo texto não empilha | `src/ui/Popups.jsx` (`popup()`, montado no `Layout.jsx`); `voltarAoAcompanhamento` em `src/ui/Layout.jsx` |
 | Indicadores da competência | `src/lib/indicadores.js` (tela `Indicadores.jsx`); dados do mês por `src/data/useSolicitacoesDoMes.js` (abaixo) |
 | Exportação CSV | `src/lib/exportacao.js`, `csv.js` (tela `Administracao.jsx`) |
 | Tempo real e recarga ao reconectar | `src/data/useSolicitacoes.js` |
@@ -84,8 +86,8 @@ gravada em `timestamptz` e exibida/digitada em America/Sao_Paulo (`src/lib/tempo
 ## Regras de ouro (leia antes de mexer)
 
 1. **Grupos de campos em dois lugares.** `CAMPOS_UPA`, `CAMPOS_PRESTADOR` e `CAMPOS_AMBOS` existem em
-   `src/lib/campos.js` **e** nas listas de `checar_campos()` / `checar_campos_insert()` (0002; a 0003 já
-   substitui a de insert). Os rótulos usados nas mensagens de `validar_solicitacao()` (0004) espelham `ROTULOS`.
+   `src/lib/campos.js` **e** nas listas de `checar_campos()` / `checar_campos_insert()` (versões atuais:
+   `checar_campos` na 0014, `checar_campos_insert` na 0012; copie sempre a versão mais recente). Os rótulos usados nas mensagens de `validar_solicitacao()` (0004) espelham `ROTULOS`.
    Mudou um, mude o outro.
 2. **Toda atualização precisa enviar `editado_por_nome`.** `api.js` já faz. O banco não distingue "campo
    omitido" de "campo igual", então sem esse campo `checar_campos` recusa ("Informe seu nome") e o histórico
@@ -105,8 +107,8 @@ Exemplo: `placa_apoio` (texto, preenchido pelo prestador).
 2. **`src/lib/campos.js`**: coloque a coluna no grupo certo (`CAMPOS_UPA`, `CAMPOS_PRESTADOR` ou `CAMPOS_AMBOS`)
    e um rótulo em `ROTULOS` (o rótulo alimenta histórico e CSV).
 3. **`checar_campos()`**: na mesma migration 0006, reescreva com `create or replace function public.checar_campos()`
-   copiando a versão da 0002 e acrescentando a coluna na lista do grupo. Se o campo for do prestador, faça o
-   mesmo com `checar_campos_insert()` (copie a versão da 0003). Sem isso o banco recusa o campo.
+   copiando a versão mais recente (hoje a da 0014) e acrescentando a coluna na lista do grupo. Se o campo for do
+   prestador, faça o mesmo com `checar_campos_insert()` (copie a versão da 0012). Exemplo completo: a 0014. Sem isso o banco recusa o campo.
 4. **Se for campo de horário (`h_...`)**: ele entra na checagem de futuro automaticamente (prefixo `h_`).
    Para entrar na ordem, acrescente-o à `cadeia` e ao `rotulos` de `validar_solicitacao()` (`create or replace`
    na 0006, copiando a da 0004) e confira `src/lib/trajetos.js`/`indicadores.js` se ele afeta cálculos.

@@ -51,6 +51,9 @@ Authentication (a linha de `perfis` some junto).
 - **Ida e volta em que o paciente ficou no destino** (ex.: internado após a avaliação): escolha "Concluída – paciente entregue
   no destino" sem preencher o retorno e explique em "Observações sobre o desfecho" (obrigatório nesse caso). "Negado – retorno à
   origem" sempre exige o horário de retorno.
+- **Idade e data de nascimento** (migration 0014): com a data de nascimento, a idade é calculada sozinha ("8 meses",
+  "67 anos") e fica travada; sem a data (paciente sem documento), digite a idade. A idade gravada é a do dia da remoção e
+  não muda depois. Solicitações de antes de 21/12/2026 têm a idade convertida para "N anos" e a data em branco.
 - **Reabrir a competência**: botão Reabrir, motivo obrigatório; fica registrado em `historico_competencias`.
   Feche de novo ao terminar a correção.
 - **Backup mensal (CSV):** Administração → Exportação → informe o mês (AAAA-MM) → "Solicitações (CSV)" e "Histórico (CSV)".
@@ -248,8 +251,14 @@ e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere 
 
 - Endereço do site: https://painel-remocoes.remocoes-zno.workers.dev (Cloudflare Worker `painel-remocoes`; cada push no `main`
   publica de novo). Se faltar alguma `VITE_*` no `.env.production`, o build para com "RECUSADO: build sem ...".
-- O site publicado usa o projeto Supabase de desenvolvimento (us-east-1), com dados fictícios. **Não lance dados reais de pacientes
-  nele**: para isso, siga "Publicar em produção" (projeto em São Paulo).
+- Só existe **um** projeto Supabase (`rzbmhyrykhjlmasrdnbw`, us-east-1), usado pelo site no ar e pelo desenvolvimento. Em
+  18/12/2026 os dados de remoção de teste foram apagados (backup em `Documentos\Backup painel remocoes 2026-12-18`) e o painel
+  passou a ser usado de verdade. Por isso `db:seed`, `db:test` e qualquer `db.mjs push` atingem o site no ar: faça backup antes.
+  A seção "Publicar em produção" continua valendo se um dia houver um projeto separado (São Paulo).
+- Migration 0014 (data de nascimento e idade em texto) aplicada em 21/12/2026, antes do código novo (o código novo grava
+  "8 meses", que a coluna antiga recusaria). Backup das solicitações e do histórico feito antes, em
+  `Documentos\Backup painel remocoes 2026-12-21` (contém dados reais de pacientes: guarde com cuidado). A função
+  `notificar-prestador` foi publicada de novo (versão 8) para o aviso dizer "data de nascimento".
 - As contas `upa@teste.local`, `prestador@teste.local` e `gestao@teste.local` tiveram a senha do seed trocada por senhas fortes,
   entregues no arquivo local `SENHAS.txt` (ignorado pelo git). Rodar o seed de novo **não** volta a senha antiga.
 - Trocar a senha de uma conta: o e-mail de recuperação não funciona com endereços `.local`. Use a API de administração do Supabase
