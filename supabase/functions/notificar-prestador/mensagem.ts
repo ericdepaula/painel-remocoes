@@ -40,6 +40,7 @@ const ROTULO_CURTO: Record<string, string> = {
   sisreg: 'nº SISREG',
   nome: 'paciente',
   idade: 'idade',
+  data_nascimento: 'data de nascimento',
   hd: 'hipótese diagnóstica',
   recurso: 'recurso',
   tipo: 'tipo de remoção',

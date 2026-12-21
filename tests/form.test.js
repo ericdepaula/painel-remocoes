@@ -14,7 +14,8 @@ describe('tempo', () => {
 
 describe('form', () => {
   it('formParaLinha converte tipos e vazio vira null', () => {
-    expect(formParaLinha({ iot: 'Sim', h_upa: '', idade: '67' })).toEqual({ iot: true, h_upa: null, idade: 67 });
+    expect(formParaLinha({ iot: 'Sim', h_upa: '', idade: '67' })).toEqual({ iot: true, h_upa: null, idade: '67 anos' });
+    expect(formParaLinha({ idade: '8 meses', data_nascimento: '2026-04-18' })).toEqual({ idade: '8 meses', data_nascimento: '2026-04-18' });
     expect(formParaLinha({ pront: 'Não', h_cham: '2026-12-31T23:30' })).toEqual({ pront: false, h_cham: '2027-01-01T02:30:00.000Z' });
   });
   it('linhaParaForm converte para strings', () => {

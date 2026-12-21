@@ -3,7 +3,7 @@ import { tipoVaga } from './campos.js';
 import { deInputLocal, paraInputLocal } from './tempo.js';
 
 const BOOLS = new Set(['iot', 'dva', 'acomp', 'pront', 'vaga_zero']);
-const INTS = new Set(['idade', 'destino_id']);
+const INTS = new Set(['destino_id']);
 const ehData = (k) => k.startsWith('h_');
 
 export function linhaParaForm(linha) {
@@ -27,6 +27,7 @@ export function formParaLinha(form) {
     else if (BOOLS.has(k)) l[k] = v === 'Sim';
     else if (INTS.has(k)) l[k] = Number.parseInt(v, 10);
     else if (ehData(k)) l[k] = deInputLocal(v);
+    else if (k === 'idade' && /^\d+$/.test(v.trim())) l[k] = `${+v} ${+v === 1 ? 'ano' : 'anos'}`; // só o número = anos (0014)
     else l[k] = v;
   }
   return l;

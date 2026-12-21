@@ -85,8 +85,22 @@ test('nova solicitação envia os campos preenchidos', async () => {
   await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
   const [campos, nome] = api.criarSolicitacao.mock.calls[0]
   expect(nome).toBe('Carlos')
-  expect(campos).toMatchObject({ nome: 'João', idade: 40, tipo_vaga: 'UTI', desf: 'Em andamento' })
+  expect(campos).toMatchObject({ nome: 'João', idade: '40 anos', tipo_vaga: 'UTI', desf: 'Em andamento' })
   expect(campos).not.toHaveProperty('h_upa')
+})
+
+test('data de nascimento preenche a idade, e as duas vão para o banco', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 21, 10))
+  const { container } = montar('upa', null)
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'Bebê' } })
+  fireEvent.change(campo(container, 'data_nascimento'), { target: { value: '2026-04-18' } })
+  expect(campo(container, 'idade').value).toBe('8 meses')
+  fireEvent.change(campo(container, 'tipo_vaga'), { target: { value: 'UTI' } })
+  fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
+  vi.useRealTimers()
+  await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
+  expect(api.criarSolicitacao.mock.calls[0][0]).toMatchObject({ data_nascimento: '2026-04-18', idade: '8 meses' })
 })
 
 test('nova solicitação sem tipo de vaga: pede o tipo e não grava', () => {

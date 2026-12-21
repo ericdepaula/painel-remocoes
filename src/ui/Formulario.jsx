@@ -5,6 +5,7 @@ import { atualizarSolicitacao, criarSolicitacao, reabrirSolicitacao } from '../d
 import { useNome } from '../data/useNome.js'
 import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, aceitaRetorno, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
 import { paraInputLocal } from '../lib/tempo.js'
+import { idadePorNascimento } from '../lib/idade.js'
 import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
 import { Campo, Seg } from './form/Campo.jsx'
 import Historico from './Historico.jsx'
@@ -113,7 +114,10 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
         <fieldset><legend>Paciente e regulação <span className="tag">Preenchimento: UPA</span></legend>
           <Campo ctx={ctx} nome="sisreg" inputMode="numeric" />
           <Campo ctx={ctx} nome="nome" wide required />
-          <Campo ctx={ctx} nome="idade" inputMode="numeric" />
+          {/* A data preenche a Idade; sem a data, a Idade é digitada (0014). */}
+          <Campo ctx={ctx} nome="data_nascimento" type="date" max={new Date().toLocaleDateString('sv')}
+            onChange={(e) => { set('data_nascimento', e.target.value); const i = idadePorNascimento(e.target.value); if (i) set('idade', i) }} />
+          <Campo ctx={ctx} nome="idade" placeholder="ex.: 8 meses ou 67 anos" />
           <Campo ctx={ctx} nome="hd" wide />
           <Campo ctx={ctx} nome="recurso" opcoes={RECURSOS} />
           <Campo ctx={ctx} nome="tipo" opcoes={TIPOS} />

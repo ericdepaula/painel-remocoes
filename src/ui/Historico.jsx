@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { buscarHistorico } from '../data/api.js'
 import { ROTULOS } from '../lib/campos.js'
 import { formatarCurto } from '../lib/tempo.js'
+import { dataBR } from '../lib/idade.js'
 
-const valor = (campo, v) => (v == null || v === '' ? '—' : campo.startsWith('h_') ? formatarCurto(v) || v : String(v))
+const valor = (campo, v) => (v == null || v === '' ? '—' : campo.startsWith('h_') ? formatarCurto(v) || v : dataBR(String(v)))
 
 // vaga_zero acompanha tipo_vaga no banco (0012): no mesmo salvamento, mostra só o tipo de vaga.
 const semRepetir = (linhas) => linhas.filter((h) => h.campo !== 'vaga_zero' || !linhas.some((x) => x.campo === 'tipo_vaga' && x.em === h.em))
