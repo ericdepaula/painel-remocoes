@@ -58,6 +58,8 @@ Authentication (a linha de `perfis` some junto).
   nova) e "Data e hora do exame" (opcional, pode ser no futuro, não conta no atraso). Os dois aparecem na lista do
   Acompanhamento e no CSV (colunas "Exame" e "Data e hora do exame"). Trocar o tipo apaga os dois. Exames de antes de
   22/12/2026 estão com o exame em branco.
+- **Peso (kg)** (migration 0016): opcional, ao lado da Idade. Aceita vírgula (72,5); fora de 0,1 a 400 kg o campo fica
+  vermelho e não salva. Aparece no CSV (coluna "Peso (kg)") e no histórico; o prestador vê, mas não altera.
 - **Reabrir a competência**: botão Reabrir, motivo obrigatório; fica registrado em `historico_competencias`.
   Feche de novo ao terminar a correção.
 - **Backup mensal (CSV):** Administração → Exportação → informe o mês (AAAA-MM) → "Solicitações (CSV)" e "Histórico (CSV)".
@@ -266,6 +268,9 @@ e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere 
 - Migration 0015 (exame e data e hora do exame) aplicada em 22/12/2026, com backup antes em
   `Documentos\Backup painel remocoes 2026-12-22` (dados reais: guarde com cuidado). A função `notificar-prestador` foi
   publicada de novo para o aviso dizer "exame".
+- Migration 0016 (peso) aplicada em 22/12/2026, com backup antes em
+  `Documentos\Backup painel remocoes 2026-12-22 peso` (dados reais: guarde com cuidado). A função `notificar-prestador`
+  foi publicada de novo para o aviso dizer "peso".
 - As contas `upa@teste.local`, `prestador@teste.local` e `gestao@teste.local` tiveram a senha do seed trocada por senhas fortes,
   entregues no arquivo local `SENHAS.txt` (ignorado pelo git). Rodar o seed de novo **não** volta a senha antiga.
 - Trocar a senha de uma conta: o e-mail de recuperação não funciona com endereços `.local`. Use a API de administração do Supabase
