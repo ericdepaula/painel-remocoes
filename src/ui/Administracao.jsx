@@ -15,6 +15,7 @@ export default function Administracao({ destinos, recarregar }) {
   const [fechando, setFechando] = useState(null)
   const [reabrindo, setReabrindo] = useState(null)
   const [motivo, setMotivo] = useState('')
+  const [agindo, setAgindo] = useState(false) // ação em andamento: trava todos os botões da tela
   const [novoDestino, setNovoDestino] = useState('')
   const [mesExport, setMesExport] = useState(mesAtual())
 
@@ -25,8 +26,10 @@ export default function Administracao({ destinos, recarregar }) {
 
   // Executa uma ação de gestão: exige nome, mostra sucesso/erro.
   async function agir(fn, ok, { exigeNome = true } = {}) {
+    if (agindo) return false
     if (exigeNome && !nome.trim()) { popup('Informe "Seu nome" antes de continuar.', true); return false }
-    try { await fn(); popup(ok); return true } catch (e) { popup(e.message, true); return false }
+    setAgindo(true)
+    try { await fn(); popup(ok); return true } catch (e) { popup(e.message, true); return false } finally { setAgindo(false) }
   }
 
   async function fechar(mes) {
@@ -69,7 +72,7 @@ export default function Administracao({ destinos, recarregar }) {
           : <label>Seu nome <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>}
       </div>
 
-      <fieldset>
+      <fieldset disabled={agindo}>
         <legend>Competências</legend>
         {competencias.length === 0 && <p className="hint">Nenhuma competência registrada.</p>}
         {competencias.map((c) => (
@@ -90,7 +93,7 @@ export default function Administracao({ destinos, recarregar }) {
                 <span>Depois de fechada, nenhuma solicitação deste mês poderá ser alterada.</span>
                 <span className="hint">Só fecha sem solicitação "Nova", "Em andamento" ou "Retornando à unidade" no mês: registre antes o desfecho de todas.</span>
                 <div className="acoes">
-                  <button className="pri" onClick={() => fechar(c.mes)}>Confirmar fechamento</button>
+                  <button className="pri" onClick={() => fechar(c.mes)}>{agindo ? 'Aguarde…' : 'Confirmar fechamento'}</button>
                   <button onClick={() => setFechando(null)}>Cancelar</button>
                 </div>
               </div>
@@ -99,7 +102,7 @@ export default function Administracao({ destinos, recarregar }) {
               <div className="confirma">
                 <label>Motivo <input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
                 <div className="acoes">
-                  <button className="pri" onClick={() => reabrir(c.mes)}>Confirmar reabertura</button>
+                  <button className="pri" onClick={() => reabrir(c.mes)}>{agindo ? 'Aguarde…' : 'Confirmar reabertura'}</button>
                   <button onClick={() => setReabrindo(null)}>Cancelar</button>
                 </div>
               </div>
@@ -108,7 +111,7 @@ export default function Administracao({ destinos, recarregar }) {
         ))}
       </fieldset>
 
-      <fieldset>
+      <fieldset disabled={agindo}>
         <legend>Destinos</legend>
         {destinos.map((d) => (
           <div key={d.id} className="item">
@@ -121,16 +124,16 @@ export default function Administracao({ destinos, recarregar }) {
         ))}
         <form className="tools" onSubmit={(e) => { e.preventDefault(); adicionar() }}>
           <label>Novo destino <input value={novoDestino} onChange={(e) => setNovoDestino(e.target.value)} /></label>
-          <button type="submit" className="pri" aria-label="Adicionar destino">Adicionar</button>
+          <button type="submit" className="pri" aria-label="Adicionar destino">{agindo ? 'Aguarde…' : 'Adicionar'}</button>
         </form>
       </fieldset>
 
-      <fieldset>
+      <fieldset disabled={agindo}>
         <legend>Exportar</legend>
         <div className="tools">
           <label>Mês <input type="month" value={mesExport} onChange={(e) => setMesExport(e.target.value)} /></label>
-          <button onClick={() => exportar('sol')}>Solicitações (CSV)</button>
-          <button onClick={() => exportar('hist')}>Histórico (CSV)</button>
+          <button onClick={() => exportar('sol')}>{agindo ? 'Aguarde…' : 'Solicitações (CSV)'}</button>
+          <button onClick={() => exportar('hist')}>{agindo ? 'Aguarde…' : 'Histórico (CSV)'}</button>
         </div>
       </fieldset>
     </div>

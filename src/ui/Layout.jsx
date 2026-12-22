@@ -20,6 +20,7 @@ import Notificacoes from './Notificacoes.jsx'
 import MenuConta from './MenuConta.jsx'
 import BarraCelular from './BarraCelular.jsx'
 import Popups from './Popups.jsx'
+import SemRede from './SemRede.jsx'
 
 export const ABAS_POR_PERFIL = {
   upa: ['Nova solicitação', 'Acompanhamento', 'Indicadores'],
@@ -42,7 +43,7 @@ export default function Layout({ perfil }) {
   const novaAberta = criaNova && escolhida === NOVA
   // Aba destacada: no celular a "Nova solicitação" não é aba -> a primeira (Acompanhamento).
   const ativa = abas.includes(escolhida) ? escolhida : abas[0]
-  const { lista, config, destinos, recarregar } = useSolicitacoes()
+  const { lista, config, destinos, erro, recarregar } = useSolicitacoes()
   const [aberta, setAberta] = useState(null) // o Painel chama setAberta(linha) ao clicar numa linha
   const [ativo, setAtivo] = useState(alertasAtivos)
   const [agora, setAgora] = useState(() => Date.now())
@@ -63,6 +64,7 @@ export default function Layout({ perfil }) {
   const escolher = (a) => { setAtiva(a); setAberta(null) }
   const temAbas = abas.length > 1 || comBotao // prestador só tem o Acompanhamento: sem navegação
   const comBarra = celular && temAbas && !aberta && !novaAberta
+  const falhou = erro && !aberta && !novaAberta // com formulário aberto não cobre o que está sendo digitado
   const abrirNova = () => { setAberta(null); setAtiva(NOVA) }
   return (
     <>
@@ -93,7 +95,7 @@ export default function Layout({ perfil }) {
           </nav>
         )}
       </header>
-      <main className={comBarra ? 'wrap com-barra' : 'wrap'}>
+      <main className={comBarra ? 'wrap com-barra' : 'wrap'} inert={!!falhou && !lista.length}>
         {aberta ? (
           <>
             <button className="voltar" onClick={() => setAberta(null)}>← Voltar à lista</button>
@@ -106,6 +108,7 @@ export default function Layout({ perfil }) {
           </>
         ) : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' ? <Administracao destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
       </main>
+      {falhou && <SemRede erro={erro} vazio={!lista.length} onTentar={recarregar} />}
       <Popups />
       {comBarra && <BarraCelular abas={abas} ativa={ativa} onEscolher={escolher} onNova={comBotao ? abrirNova : undefined} />}
     </>

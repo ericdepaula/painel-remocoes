@@ -4,11 +4,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
+const carga = vi.hoisted(() => ({}))
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
 vi.mock('../src/ui/Notificacoes.jsx', () => ({ default: () => null }))
 vi.mock('../src/data/auth.jsx', () => ({ useAuth: () => ({ sair: vi.fn() }) }))
 vi.mock('../src/data/useSolicitacoes.js', () => ({
-  useSolicitacoes: () => ({ lista: [], config: null, destinos: [], recarregar: vi.fn() }),
+  useSolicitacoes: () => ({ lista: [], config: null, destinos: [], recarregar: vi.fn(), ...carga }),
 }))
 vi.mock('../src/ui/AtivarAlertas.jsx', () => ({ default: () => null, alertasAtivos: () => false }))
 vi.mock('../src/ui/useAlertaSonoro.js', () => ({ useAlertaSonoro: () => {} }))
@@ -41,6 +42,7 @@ function simularTela(celular) {
 }
 
 afterEach(() => {
+  for (const k of Object.keys(carga)) delete carga[k]
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
@@ -150,7 +152,7 @@ test('erro ao salvar pelo +: continua no formulário, com popup de erro', () => 
   fireEvent.click(botaoNova())
   fireEvent.click(screen.getByRole('button', { name: 'Salvar com erro' }))
   expect(screen.getByText('formulário novo')).toBeInTheDocument()
-  expect(screen.getByRole('alert')).toHaveTextContent('Informe seu nome')
+  expect(screen.getByRole('status')).toHaveTextContent('Informe seu nome')
 })
 
 test.each([true, false])('salvar uma solicitação aberta volta ao Acompanhamento (celular: %s)', (celular) => {
@@ -207,4 +209,24 @@ test('depois de sair do formulário, voltar ao celular não reabre um formulári
   mudar(true)
   expect(screen.getByText('lista de acompanhamento')).toBeInTheDocument()
   expect(botaoNova()).toBeInTheDocument()
+})
+
+test('sem rede: aviso no centro com "Tentar de novo", sem cobrir um formulário aberto', () => {
+  simularTela(false)
+  Object.assign(carga, { erro: 'TypeError: Failed to fetch', recarregar: vi.fn() })
+  render(<Layout perfil="prestador" />)
+  expect(screen.getByRole('alert')).toHaveTextContent('Sem conexão com a internet')
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+  expect(carga.recarregar).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByText('abrir REM-9'))
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('erro do servidor (com rede) mostra o motivo; com lista carregada ela continua acessível', () => {
+  simularTela(false)
+  Object.assign(carga, { erro: 'permission denied', lista: [{ id: 'REM-9' }] })
+  const { container } = render(<Layout perfil="prestador" />)
+  expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as remoções')
+  expect(screen.getByRole('alert')).toHaveTextContent('permission denied')
+  expect(container.querySelector('main')).not.toHaveAttribute('inert')
 })

@@ -1,5 +1,5 @@
 // Testes da tela de Administração: competências, destinos e exportação.
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 
 vi.mock('../src/data/supabase.js', () => ({ supabase: {} }))
@@ -73,6 +73,20 @@ test('fechar recusado pelo banco (solicitação em andamento) mostra a mensagem'
   fireEvent.click(await screen.findByRole('button', { name: 'Fechar competência 2026-12' }))
   expect(screen.getByText(/Só fecha sem solicitação "Nova", "Em andamento" ou "Retornando à unidade"/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar fechamento' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent(msg)
+  expect(await screen.findByText(msg)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Confirmar fechamento' })).toBeInTheDocument()
+})
+
+test('clique duplo em Confirmar fechamento chama a API uma vez e trava os botões', async () => {
+  let responde
+  api.fecharCompetencia.mockImplementationOnce(() => new Promise((r) => { responde = r }))
+  montar()
+  fireEvent.click(await screen.findByRole('button', { name: 'Fechar competência 2026-12' }))
+  const b = screen.getByRole('button', { name: 'Confirmar fechamento' })
+  fireEvent.click(b); fireEvent.click(b)
+  expect(api.fecharCompetencia).toHaveBeenCalledTimes(1)
+  expect(b).toBeDisabled()
+  expect(b).toHaveTextContent('Aguarde…')
+  await act(async () => { responde({}) })
+  expect(screen.getByRole('button', { name: 'Adicionar destino' })).toBeEnabled()
 })

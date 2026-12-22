@@ -7,7 +7,7 @@ import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, 
 import { paraInputLocal } from '../lib/tempo.js'
 import { idadePorNascimento } from '../lib/idade.js'
 import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
-import { Campo, Seg } from './form/Campo.jsx'
+import { Campo, Falta, Seg } from './form/Campo.jsx'
 import Historico from './Historico.jsx'
 import { popup } from './Popups.jsx'
 
@@ -25,6 +25,11 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const [reabrindo, setReabrindo] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [gravacoes, setGravacoes] = useState(0) // conta salvamentos/reaberturas para atualizar o histórico
+  const [enviando, setEnviando] = useState(false) // trava os botões: clique duplo criaria duas remoções
+  const [tentou, setTentou] = useState(false) // os campos que faltam só ficam vermelhos depois de tentar salvar
+  const form = useRef(null)
+  const montado = useRef(false)
+  useEffect(() => { montado.current = true; return () => { montado.current = false } }, [])
   const base = useRef(inicial) // valores como o servidor os tinha quando o usuário começou (ou foram salvos)
   const fRef = useRef(f)
   fRef.current = f
@@ -43,7 +48,6 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const ed = camposEditaveis(perfil, config || {})
   const travada = !!solicitacao?.finalizado_em && Date.now() - Date.parse(solicitacao.finalizado_em) > DIA
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }))
-  const ctx = { f, set, ed, gestao: solicitacao?.campos_gestao ?? [], travada }
   const avisoErro = (texto) => popup(texto, true)
 
   if (perfil === 'prestador' && !solicitacao) {
@@ -51,6 +55,29 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   }
 
   const cancelado = f.desf === 'Cancelada'
+  // Obrigatórios vazios, na ordem da tela: { campo: mensagem }.
+  const faltam = {}
+  if (!solicitacao && ed.has('nome') && !f.nome?.trim()) faltam.nome = 'Informe o nome do paciente'
+  if (!solicitacao && ed.has('tipo_vaga') && !f.tipo_vaga) faltam.tipo_vaga = 'Informe o tipo de vaga'
+  if (cancelado && (!solicitacao || base.current.desf !== 'Cancelada')) {
+    if (!f.canc_por) faltam.canc_por = 'Informe quem cancelou'
+    if (!f.mot_canc) faltam.mot_canc = 'Informe o motivo do cancelamento'
+  }
+  if (!nome.trim()) faltam.seu_nome = 'Informe seu nome'
+  if (reabrindo && !motivo.trim()) faltam.motivo = 'Informe o motivo da reabertura'
+  const faltando = tentou ? faltam : {}
+  const ctx = { f, set, ed, gestao: solicitacao?.campos_gestao ?? [], travada, faltando }
+  // Se falta algo: pinta os campos, avisa e leva ao primeiro deles.
+  function incompleto() {
+    const [primeiro] = Object.keys(faltam)
+    setTentou(!!primeiro)
+    if (!primeiro) return false
+    avisoErro('Preencha os campos em vermelho.')
+    const campo = form.current.querySelector(`[name="${primeiro}"]`)
+    campo?.scrollIntoView?.({ block: 'center' }) // centro: o cabeçalho fixo não cobre o campo
+    campo?.focus({ preventScroll: true })
+    return true
+  }
   const mudarCancel = (v) => setF((c) => ({
     ...c, desf: v === 'Sim' ? 'Cancelada' : c.desf === 'Cancelada' ? SITUACOES[0] : c.desf,
   }))
@@ -66,35 +93,34 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
 
   async function salvar(e) {
     e.preventDefault()
+    if (enviando || incompleto()) return
     const quem = nome.trim()
-    if (!quem) return avisoErro('Informe seu nome')
-    if (ed.has('nome') && !solicitacao && !f.nome?.trim()) return avisoErro('Informe o nome do paciente.')
-    if (ed.has('tipo_vaga') && !solicitacao && !f.tipo_vaga) return avisoErro('Informe o tipo de vaga.')
+    setEnviando(true)
     try {
       let linha
       if (solicitacao) {
         const diff = diferenca(base.current, f, ed)
         if (!Object.keys(diff).length) return popup('Nada para salvar')
-        if (diff.desf === 'Cancelada' && (!f.mot_canc || !f.canc_por)) return avisoErro('Informe quem cancelou e o motivo do cancelamento.')
         linha = await atualizarSolicitacao(solicitacao.id, formParaLinha(diff), quem)
         base.current = { ...base.current, ...diff }
       } else {
-        if (cancelado && (!f.mot_canc || !f.canc_por)) return avisoErro('Informe quem cancelou e o motivo do cancelamento.')
         const preenchidos = Object.fromEntries(Object.entries(f).filter(([k, v]) => ed.has(k) && v !== ''))
         linha = await criarSolicitacao(formParaLinha(preenchidos), quem)
       }
       setNomeSalvo(quem)
       setGravacoes((n) => n + 1)
       popup(`${linha?.id ?? solicitacao.id} salva.`)
-      onSalvo?.(linha)
+      if (montado.current) onSalvo?.(linha) // já saiu desta ficha: não fecha a que abriu depois
     } catch (err) {
       avisoErro(err.message)
+    } finally {
+      setEnviando(false)
     }
   }
 
   async function reabrir() {
-    if (!nome.trim()) return avisoErro('Informe seu nome')
-    if (!motivo.trim()) return avisoErro('Informe o motivo da reabertura')
+    if (enviando || incompleto()) return
+    setEnviando(true)
     try {
       await reabrirSolicitacao(solicitacao.id, motivo.trim(), nome.trim())
       setReabrindo(false); setMotivo('')
@@ -102,12 +128,14 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
       popup('Solicitação reaberta.')
     } catch (err) {
       avisoErro(err.message)
+    } finally {
+      setEnviando(false)
     }
   }
 
   return (
     <>
-      <form id="f" noValidate onSubmit={salvar}>
+      <form id="f" ref={form} noValidate onSubmit={salvar}>
         <div className="bar"><div><div className="hint">Nº da solicitação</div><div className="id" id="fid">{solicitacao?.id ?? 'gerado ao salvar'}</div></div>
           <div className="hint" id="modo">{solicitacao ? 'Atualizando solicitação' : 'Nova remoção'}</div></div>
 
@@ -194,18 +222,18 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginLeft: 'auto' }}>
             {nomeFixo
               ? <p className="conta-nome">Conectado como <strong>{nome}</strong></p>
-              : <label>Seu nome<input name="seu_nome" value={nome} onChange={(e) => setNome(e.target.value)} required /></label>}
+              : <label className={faltando.seu_nome ? 'falta' : ''}>Seu nome<input name="seu_nome" aria-invalid={faltando.seu_nome ? true : undefined} value={nome} onChange={(e) => setNome(e.target.value)} required /><Falta texto={faltando.seu_nome} /></label>}
             {travada ? (
               perfil === 'gestao'
                 ? <button type="button" onClick={() => setReabrindo(true)}>Reabrir</button>
                 : <span className="hint">Encerrada — somente a gestão pode reabrir</span>
-            ) : <button className="pri" type="submit">Salvar solicitação</button>}
+            ) : <button className="pri" type="submit" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar solicitação'}</button>}
           </div>
         </div>
         {travada && perfil === 'gestao' && reabrindo && (
           <div className="bar">
-            <label className="wide">Motivo da reabertura<input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></label>
-            <button type="button" className="pri" onClick={reabrir}>Confirmar reabertura</button>
+            <label className={`wide${faltando.motivo ? ' falta' : ''}`}>Motivo da reabertura<input name="motivo" aria-invalid={faltando.motivo ? true : undefined} value={motivo} onChange={(e) => setMotivo(e.target.value)} /><Falta texto={faltando.motivo} /></label>
+            <button type="button" className="pri" onClick={reabrir} disabled={enviando}>{enviando ? 'Reabrindo…' : 'Confirmar reabertura'}</button>
           </div>
         )}
       </form>

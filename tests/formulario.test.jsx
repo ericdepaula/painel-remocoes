@@ -1,5 +1,5 @@
 // Testes do formulário por perfil: bloqueios, diff enviado, blocos condicionais, nome obrigatório, trava de 24 h.
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { vi, beforeEach } from 'vitest'
 
 vi.mock('../src/data/api.js', () => ({
@@ -127,7 +127,7 @@ test('nova solicitação sem tipo de vaga: pede o tipo e não grava', () => {
   const { container } = montar('upa', null)
   fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
   fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
-  expect(screen.getByText('Informe o tipo de vaga.')).toBeInTheDocument()
+  expect(screen.getByText('Informe o tipo de vaga')).toBeInTheDocument()
   expect(api.criarSolicitacao).not.toHaveBeenCalled()
 })
 
@@ -177,7 +177,7 @@ test('erro do banco aparece em popup de erro', async () => {
   fireEvent.change(campo(container, 'viat'), { target: { value: 'X' } })
   fireEvent.click(screen.getByRole('button', { name: /Salvar/ }))
   expect(await screen.findByText('horário inválido')).toBeInTheDocument()
-  expect(screen.getByRole('alert')).toHaveTextContent('horário inválido')
+  expect(screen.getByRole('button', { name: 'Salvar solicitação' })).toBeEnabled() // destrava para tentar de novo
 })
 
 test('cancelado: Sim define desf e mostra bloco de cancelamento', async () => {
@@ -223,4 +223,36 @@ test('ida e volta: dica de concluir sem retorno quando o paciente fica no destin
   montar('upa', { ...base, tipo: 'Avaliação (ida e volta)' })
   expect(screen.getByText(/Se o paciente ficou no destino.*Observações sobre o desfecho/)).toBeInTheDocument()
   expect(screen.getByText(/Negado – retorno à origem.*exige/)).toBeInTheDocument()
+})
+
+test('campos que faltam ficam em vermelho, o foco vai ao primeiro e o vermelho sai ao preencher', () => {
+  const { container } = montar('upa', null)
+  expect(container.querySelectorAll('.falta')).toHaveLength(0)
+  fireEvent.change(campo(container, 'desf'), { target: { value: 'Cancelada' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar solicitação' }))
+  expect(screen.getByText('Preencha os campos em vermelho.')).toBeInTheDocument()
+  expect([...container.querySelectorAll('.falta-tx')].map((e) => e.textContent)).toEqual([
+    'Informe o nome do paciente', 'Informe o tipo de vaga', 'Informe quem cancelou', 'Informe o motivo do cancelamento'])
+  expect(campo(container, 'nome')).toHaveFocus()
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
+  expect(campo(container, 'nome')).not.toHaveAttribute('aria-invalid')
+  expect(campo(container, 'tipo_vaga')).toHaveAttribute('aria-invalid', 'true')
+  expect(api.criarSolicitacao).not.toHaveBeenCalled()
+})
+
+test('clique duplo grava uma vez: o botão trava com "Salvando…"; quem já saiu da ficha não é levado à lista', async () => {
+  let responde
+  api.criarSolicitacao.mockImplementationOnce(() => new Promise((r) => { responde = r }))
+  const onSalvo = vi.fn()
+  const { container, unmount } = montar('upa', null, { onSalvo })
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
+  fireEvent.change(campo(container, 'tipo_vaga'), { target: { value: 'Vaga zero' } })
+  const b = screen.getByRole('button', { name: 'Salvar solicitação' })
+  fireEvent.click(b); fireEvent.click(b); fireEvent.submit(container.querySelector('form'))
+  expect(b).toBeDisabled()
+  expect(b).toHaveTextContent('Salvando…')
+  expect(api.criarSolicitacao).toHaveBeenCalledTimes(1)
+  unmount()
+  await act(async () => { responde({ id: 'REM-1' }) })
+  expect(onSalvo).not.toHaveBeenCalled()
 })

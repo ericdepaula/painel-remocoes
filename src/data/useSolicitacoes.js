@@ -71,7 +71,13 @@ export function useSolicitacoes() {
       })
     const visivel = () => { if (document.visibilityState === 'visible') recarregar() }
     document.addEventListener('visibilitychange', visivel)
-    return () => { document.removeEventListener('visibilitychange', visivel); supabase.removeChannel(canal) }
+    // Rede caiu ou voltou: recarrega nos dois casos (caiu -> a falha vira `erro`; voltou -> limpa o erro).
+    window.addEventListener('offline', recarregar)
+    window.addEventListener('online', recarregar)
+    return () => {
+      window.removeEventListener('offline', recarregar); window.removeEventListener('online', recarregar)
+      document.removeEventListener('visibilitychange', visivel); supabase.removeChannel(canal)
+    }
   }, [recarregar])
 
   return { lista, config, destinos, carregando, erro, recarregar }

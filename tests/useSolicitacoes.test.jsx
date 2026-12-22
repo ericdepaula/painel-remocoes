@@ -88,3 +88,15 @@ test('painel: filtra em andamento ou finalizadas recentes e pagina além de 1000
   const desde = Date.parse(h.ors[0].match(/gte\."([^"]+)"/)[1])
   expect(Math.round((Date.now() - desde) / 864e5)).toBe(35)
 })
+
+test('rede cai: erro aparece; rede volta: recarrega e o erro some', async () => {
+  const { result } = renderHook(() => useSolicitacoes())
+  await waitFor(() => expect(result.current.carregando).toBe(false))
+  h.override = () => Promise.reject(new Error('Failed to fetch'))
+  act(() => { window.dispatchEvent(new Event('offline')) })
+  await waitFor(() => expect(result.current.erro).toBe('Failed to fetch'))
+  expect(result.current.lista).toHaveLength(1)
+  h.override = null
+  act(() => { window.dispatchEvent(new Event('online')) })
+  await waitFor(() => expect(result.current.erro).toBeNull())
+})
