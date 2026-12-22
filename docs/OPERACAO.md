@@ -54,6 +54,10 @@ Authentication (a linha de `perfis` some junto).
 - **Idade e data de nascimento** (migration 0014): com a data de nascimento, a idade é calculada sozinha ("8 meses",
   "67 anos") e fica travada; sem a data (paciente sem documento), digite a idade. A idade gravada é a do dia da remoção e
   não muda depois. Solicitações de antes de 21/12/2026 têm a idade convertida para "N anos" e a data em branco.
+- **Exame** (migration 0015): no tipo "Exame (ida e volta)" aparecem "Qual exame?" (texto livre, obrigatório na solicitação
+  nova) e "Data e hora do exame" (opcional, pode ser no futuro, não conta no atraso). Os dois aparecem na lista do
+  Acompanhamento e no CSV (colunas "Exame" e "Data e hora do exame"). Trocar o tipo apaga os dois. Exames de antes de
+  22/12/2026 estão com o exame em branco.
 - **Reabrir a competência**: botão Reabrir, motivo obrigatório; fica registrado em `historico_competencias`.
   Feche de novo ao terminar a correção.
 - **Backup mensal (CSV):** Administração → Exportação → informe o mês (AAAA-MM) → "Solicitações (CSV)" e "Histórico (CSV)".
@@ -259,6 +263,9 @@ e o `WEBHOOK_SECRET` em local seguro (gerenciador de senhas): se perdidos, gere 
   "8 meses", que a coluna antiga recusaria). Backup das solicitações e do histórico feito antes, em
   `Documentos\Backup painel remocoes 2026-12-21` (contém dados reais de pacientes: guarde com cuidado). A função
   `notificar-prestador` foi publicada de novo (versão 8) para o aviso dizer "data de nascimento".
+- Migration 0015 (exame e data e hora do exame) aplicada em 22/12/2026, com backup antes em
+  `Documentos\Backup painel remocoes 2026-12-22` (dados reais: guarde com cuidado). A função `notificar-prestador` foi
+  publicada de novo para o aviso dizer "exame".
 - As contas `upa@teste.local`, `prestador@teste.local` e `gestao@teste.local` tiveram a senha do seed trocada por senhas fortes,
   entregues no arquivo local `SENHAS.txt` (ignorado pelo git). Rodar o seed de novo **não** volta a senha antiga.
 - Trocar a senha de uma conta: o e-mail de recuperação não funciona com endereços `.local`. Use a API de administração do Supabase
