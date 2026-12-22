@@ -73,6 +73,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
                 <td data-l="Paciente">{r.nome}, {r.idade}<br /><span className="hint">{r.hd}</span></td>
                 <td data-l="Recurso / tipo">
                   {curto(r.recurso)} · {r.tipo}
+                  {r.exame && <><br /><span className="exame">{r.exame}{r.exame_em ? ` · ${formatarCurto(r.exame_em)}` : ''}</span></>}
                   {r.iot && <><br /><span className="pend">IOT</span></>}
                   {r.dva && <><br /><span className="pend">Droga vasoativa{r.dva_qual ? `: ${r.dva_qual}` : ''}</span></>}
                 </td>

@@ -1,7 +1,7 @@
 // Grupos de campos (quem edita o quê), listas fixas e rótulos do protótipo.
 // Espelha as listas de checar_campos() em supabase/migrations/0002_permissoes.sql (e os rótulos
 // de validar_solicitacao() na 0004): se mudar aqui, mude lá (spec 5.3).
-export const CAMPOS_UPA = ['sisreg', 'nome', 'idade', 'data_nascimento', 'hd', 'recurso', 'tipo', 'destino_id', 'destino_outro', 'solic', 'iot', 'dva', 'dva_qual', 'acomp', 'pront', 'tipo_vaga', 'h_vaga', 'h_cham', 'h_lig', 'h_cham2'];
+export const CAMPOS_UPA = ['sisreg', 'nome', 'idade', 'data_nascimento', 'hd', 'recurso', 'tipo', 'exame', 'exame_em', 'destino_id', 'destino_outro', 'solic', 'iot', 'dva', 'dva_qual', 'acomp', 'pront', 'tipo_vaga', 'h_vaga', 'h_cham', 'h_lig', 'h_cham2'];
 export const CAMPOS_PRESTADOR = ['viat', 'h_upa', 'h_sai', 'h_dest', 'h_lib', 'obs_pre', 'viat2', 'h_busca', 'h_sai2', 'h_ret', 'h_lib2'];
 export const CAMPOS_AMBOS = ['desf', 'canc_por', 'h_canc', 'mot_canc', 'mot_det', 'obs'];
 
@@ -27,6 +27,8 @@ export const ROTULOS = {
   hd: 'Hipótese diagnóstica (HD)',
   recurso: 'Recurso',
   tipo: 'Tipo de remoção',
+  exame: 'Exame',
+  exame_em: 'Data e hora do exame',
   destino_id: 'Destino',
   destino_outro: 'Destino (outro)',
   solic: 'Responsável pela solicitação na unidade',
@@ -84,6 +86,9 @@ export const tipoVaga = (sol) => sol.tipo_vaga || (sol.vaga_zero ? VAGA_ZERO : n
 export function ehIdaVolta(tipo) {
   return typeof tipo === 'string' && (tipo.startsWith('Avaliação') || tipo.startsWith('Exame'));
 }
+
+// Tipo "Exame (ida e volta)": mostra os campos exame e exame_em (0015).
+export const ehExame = (tipo) => typeof tipo === 'string' && tipo.startsWith('Exame');
 
 // "Retorno para Unidade" pode ser indicado em ida e volta e em Transferência (decisão do dono, 12/2026);
 // na Transferência a volta é opcional e não é exigida para finalizar.

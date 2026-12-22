@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { atualizarSolicitacao, criarSolicitacao, reabrirSolicitacao } from '../data/api.js'
 import { useNome } from '../data/useNome.js'
-import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, aceitaRetorno, camposEditaveis, ehIdaVolta } from '../lib/campos.js'
+import { MOTIVOS_CANCELAMENTO, RECURSOS, ROTULOS, SITUACOES, TIPOS, TIPOS_VAGA, aceitaRetorno, camposEditaveis, ehExame, ehIdaVolta } from '../lib/campos.js'
 import { paraInputLocal } from '../lib/tempo.js'
 import { idadePorNascimento } from '../lib/idade.js'
 import { diferenca, formParaLinha, linhaParaForm } from '../lib/form.js'
@@ -59,6 +59,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   const faltam = {}
   if (!solicitacao && ed.has('nome') && !f.nome?.trim()) faltam.nome = 'Informe o nome do paciente'
   if (!solicitacao && ed.has('tipo_vaga') && !f.tipo_vaga) faltam.tipo_vaga = 'Informe o tipo de vaga'
+  if (!solicitacao && ed.has('exame') && ehExame(f.tipo) && !f.exame?.trim()) faltam.exame = 'Informe qual exame'
   if (cancelado && (!solicitacao || base.current.desf !== 'Cancelada')) {
     if (!f.canc_por) faltam.canc_por = 'Informe quem cancelou'
     if (!f.mot_canc) faltam.mot_canc = 'Informe o motivo do cancelamento'
@@ -149,8 +150,14 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           <Campo ctx={ctx} nome="idade" travado={!!f.data_nascimento} placeholder="ex.: 8 meses ou 67 anos" />
           <Campo ctx={ctx} nome="hd" wide />
           <Campo ctx={ctx} nome="recurso" opcoes={RECURSOS} />
-          <Campo ctx={ctx} nome="tipo" opcoes={TIPOS} />
+          {/* Saindo de Exame, apaga exame e horário (0015). */}
+          <Campo ctx={ctx} nome="tipo" opcoes={TIPOS}
+            onChange={(e) => { const v = e.target.value; setF((c) => ({ ...c, tipo: v, ...(ehExame(v) ? {} : { exame: '', exame_em: '' }) })) }} />
           <Campo ctx={ctx} nome="tipo_vaga" opcoes={TIPOS_VAGA} vazio="Selecione" />
+          {ehExame(f.tipo) && <>
+            <Campo ctx={ctx} nome="exame" wide rotulo="Qual exame?" placeholder="Ex.: tomografia de crânio, ressonância de coluna" />
+            <Campo ctx={ctx} nome="exame_em" tipo="data" />
+          </>}
           <label className={`wide${destOff ? ' lock' : ''}`}>{f.tipo === 'Alta para casa' ? 'Destino (endereço do paciente)' : 'Destino'}
             <select name="destino_id" disabled={destOff} value={outro ? OUTRO : f.destino_id ?? ''} onChange={(e) => mudarDestino(e.target.value)}>
               <option value="">Selecione</option>

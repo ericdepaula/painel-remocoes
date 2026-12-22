@@ -4,7 +4,7 @@ import { formatarCompleto } from './tempo.js'
 import { dataBR } from './idade.js'
 
 const BOOLS = new Set(['iot', 'dva', 'acomp', 'pront', 'vaga_zero'])
-const ehData = (k) => k.startsWith('h_') || k === 'criado_em' || k === 'finalizado_em'
+const ehData = (k) => k.startsWith('h_') || k === 'exame_em' || k === 'criado_em' || k === 'finalizado_em'
 
 export const COLUNAS_SOLICITACOES = Object.keys(ROTULOS).filter((c) => c !== 'campos_gestao').concat('campos_gestao')
 
@@ -36,7 +36,7 @@ export function linhasSolicitacoes(lista, destinos) {
 function valorHistorico(campo, v) {
   if (v === null || v === undefined) return ''
   if (BOOLS.has(campo) && (v === 'true' || v === 'false')) return v === 'true' ? 'Sim' : 'Não'
-  if (campo.startsWith('h_')) return formatarCompleto(v) || v
+  if (campo.startsWith('h_') || campo === 'exame_em') return formatarCompleto(v) || v
   if (campo === 'data_nascimento') return dataBR(v)
   return v
 }

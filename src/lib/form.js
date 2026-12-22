@@ -4,7 +4,7 @@ import { deInputLocal, paraInputLocal } from './tempo.js';
 
 const BOOLS = new Set(['iot', 'dva', 'acomp', 'pront', 'vaga_zero']);
 const INTS = new Set(['destino_id']);
-const ehData = (k) => k.startsWith('h_');
+const ehData = (k) => k.startsWith('h_') || k === 'exame_em';
 
 export function linhaParaForm(linha) {
   const f = {};

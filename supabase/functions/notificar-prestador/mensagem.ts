@@ -44,6 +44,8 @@ const ROTULO_CURTO: Record<string, string> = {
   hd: 'hipótese diagnóstica',
   recurso: 'recurso',
   tipo: 'tipo de remoção',
+  exame: 'exame',
+  exame_em: 'data e hora do exame',
   destino_id: 'destino',
   destino_outro: 'destino',
   solic: 'responsável pela solicitação',

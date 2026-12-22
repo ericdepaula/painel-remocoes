@@ -1,5 +1,5 @@
 // Testes do formulário por perfil: bloqueios, diff enviado, blocos condicionais, nome obrigatório, trava de 24 h.
-import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { act, render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { vi, beforeEach } from 'vitest'
 
 vi.mock('../src/data/api.js', () => ({
@@ -255,4 +255,27 @@ test('clique duplo grava uma vez: o botão trava com "Salvando…"; quem já sai
   unmount()
   await act(async () => { responde({ id: 'REM-1' }) })
   expect(onSalvo).not.toHaveBeenCalled()
+})
+
+test('exame: campos só no tipo Exame, "Qual exame?" obrigatório na nova, e somem do banco ao trocar o tipo', async () => {
+  const { container } = montar('upa', null)
+  expect(campo(container, 'exame')).toBeNull()
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
+  fireEvent.change(campo(container, 'tipo_vaga'), { target: { value: 'Sem vaga' } })
+  fireEvent.change(campo(container, 'tipo'), { target: { value: 'Exame (ida e volta)' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar solicitação' }))
+  expect(campo(container, 'exame')).toHaveAttribute('aria-invalid', 'true')
+  expect(api.criarSolicitacao).not.toHaveBeenCalled()
+  fireEvent.change(campo(container, 'exame'), { target: { value: 'Tomografia de crânio' } })
+  fireEvent.change(campo(container, 'exame_em'), { target: { value: '2026-12-23T14:00' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar solicitação' }))
+  await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
+  expect(api.criarSolicitacao.mock.calls[0][0]).toMatchObject({ exame: 'Tomografia de crânio', exame_em: '2026-12-23T17:00:00.000Z' })
+
+  const r = montar('upa', { ...base, tipo: 'Exame (ida e volta)', exame: 'Raio-x', exame_em: '2026-12-23T17:00:00Z' })
+  fireEvent.change(campo(r.container, 'tipo'), { target: { value: 'Transferência' } })
+  expect(campo(r.container, 'exame')).toBeNull()
+  fireEvent.click(within(r.container).getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(api.atualizarSolicitacao).toHaveBeenCalled())
+  expect(api.atualizarSolicitacao.mock.calls[0][1]).toEqual({ tipo: 'Transferência', exame: null, exame_em: null })
 })

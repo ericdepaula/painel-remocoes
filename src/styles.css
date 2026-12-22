@@ -207,6 +207,7 @@ tr.row{cursor:pointer}tr.row td{transition:background-color .15s}tr.row:hover td
 .st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}
 .st.nova{--c:var(--pri)}.st.ret{--c:light-dark(#5A4A9C,#B7A9F2)}.st.and{--c:var(--warn)}.st.ok{--c:var(--ok)}.st.neg{--c:var(--red)}.st.can{--c:var(--mut)}
 .pend{color:var(--red);font-size:13px;font-weight:600}
+.exame{color:var(--pri);font-size:13px;font-weight:600}
 @media(max-width:640px){
   table{font-size:14px;border:0;background:transparent;box-shadow:none;border-radius:0}
   .stack thead{display:none}
