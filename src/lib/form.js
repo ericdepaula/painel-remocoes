@@ -1,5 +1,5 @@
 // Conversão linha do banco <-> estado do formulário (strings) e cálculo do que mudou.
-import { tipoVaga } from './campos.js';
+import { kgBR, tipoVaga } from './campos.js';
 import { deInputLocal, paraInputLocal } from './tempo.js';
 
 const BOOLS = new Set(['iot', 'dva', 'acomp', 'pront', 'vaga_zero']);
@@ -12,6 +12,7 @@ export function linhaParaForm(linha) {
     if (v === null || v === undefined) f[k] = '';
     else if (BOOLS.has(k)) f[k] = v ? 'Sim' : 'Não';
     else if (ehData(k)) f[k] = paraInputLocal(v);
+    else if (k === 'peso') f[k] = kgBR(v);
     else if (typeof v === 'number') f[k] = String(v);
     else f[k] = v;
   }
@@ -27,6 +28,7 @@ export function formParaLinha(form) {
     else if (BOOLS.has(k)) l[k] = v === 'Sim';
     else if (INTS.has(k)) l[k] = Number.parseInt(v, 10);
     else if (ehData(k)) l[k] = deInputLocal(v);
+    else if (k === 'peso') l[k] = Number(v.replace(',', '.'));
     else if (k === 'idade' && /^\d+$/.test(v.trim())) l[k] = `${+v} ${+v === 1 ? 'ano' : 'anos'}`; // só o número = anos (0014)
     else l[k] = v;
   }

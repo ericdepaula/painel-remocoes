@@ -41,6 +41,7 @@ const ROTULO_CURTO: Record<string, string> = {
   nome: 'paciente',
   idade: 'idade',
   data_nascimento: 'data de nascimento',
+  peso: 'peso',
   hd: 'hipótese diagnóstica',
   recurso: 'recurso',
   tipo: 'tipo de remoção',

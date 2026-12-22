@@ -58,6 +58,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
   // Obrigatórios vazios, na ordem da tela: { campo: mensagem }.
   const faltam = {}
   if (!solicitacao && ed.has('nome') && !f.nome?.trim()) faltam.nome = 'Informe o nome do paciente'
+  if (f.peso && !(/^\d{1,3}([.,]\d)?$/.test(f.peso) && +f.peso.replace(',', '.') > 0 && +f.peso.replace(',', '.') <= 400)) faltam.peso = 'Peso em kg, de 0,1 a 400 (ex.: 72,5)'
   if (!solicitacao && ed.has('tipo_vaga') && !f.tipo_vaga) faltam.tipo_vaga = 'Informe o tipo de vaga'
   if (!solicitacao && ed.has('exame') && ehExame(f.tipo) && !f.exame?.trim()) faltam.exame = 'Informe qual exame'
   if (cancelado && (!solicitacao || base.current.desf !== 'Cancelada')) {
@@ -148,6 +149,7 @@ export default function Formulario({ perfil, config, destinos = [], solicitacao,
           <Campo ctx={ctx} nome="data_nascimento" type="date" max={new Date().toLocaleDateString('sv')}
             onChange={(e) => { set('data_nascimento', e.target.value); set('idade', idadePorNascimento(e.target.value, solicitacao ? new Date(solicitacao.criado_em) : undefined)) }} />
           <Campo ctx={ctx} nome="idade" travado={!!f.data_nascimento} placeholder="ex.: 8 meses ou 67 anos" />
+          <Campo ctx={ctx} nome="peso" inputMode="decimal" placeholder="ex.: 72,5" />
           <Campo ctx={ctx} nome="hd" wide />
           <Campo ctx={ctx} nome="recurso" opcoes={RECURSOS} />
           {/* Saindo de Exame, apaga exame e horário (0015). */}

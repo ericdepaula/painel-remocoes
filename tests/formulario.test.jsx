@@ -279,3 +279,20 @@ test('exame: campos só no tipo Exame, "Qual exame?" obrigatório na nova, e som
   await waitFor(() => expect(api.atualizarSolicitacao).toHaveBeenCalled())
   expect(api.atualizarSolicitacao.mock.calls[0][1]).toEqual({ tipo: 'Transferência', exame: null, exame_em: null })
 })
+
+test('peso: opcional; aceita vírgula, recusa fora de 0,1–400 e volta com vírgula', async () => {
+  const { container } = montar('upa', null)
+  fireEvent.change(campo(container, 'nome'), { target: { value: 'João' } })
+  fireEvent.change(campo(container, 'tipo_vaga'), { target: { value: 'Sem vaga' } })
+  fireEvent.change(campo(container, 'peso'), { target: { value: '500' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar solicitação' }))
+  expect(campo(container, 'peso')).toHaveAttribute('aria-invalid', 'true')
+  expect(api.criarSolicitacao).not.toHaveBeenCalled()
+  fireEvent.change(campo(container, 'peso'), { target: { value: '72,5' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar solicitação' }))
+  await waitFor(() => expect(api.criarSolicitacao).toHaveBeenCalled())
+  expect(api.criarSolicitacao.mock.calls[0][0]).toMatchObject({ peso: 72.5 })
+
+  const r = montar('upa', { ...base, peso: 72.5 })
+  expect(campo(r.container, 'peso')).toHaveValue('72,5')
+})

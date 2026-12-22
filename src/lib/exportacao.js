@@ -1,5 +1,5 @@
 // Monta as linhas das exportações CSV (solicitações e histórico) já formatadas para o Excel.
-import { ROTULOS } from './campos.js'
+import { kgBR, ROTULOS } from './campos.js'
 import { formatarCompleto } from './tempo.js'
 import { dataBR } from './idade.js'
 
@@ -25,6 +25,7 @@ export function linhasSolicitacoes(lista, destinos) {
       else if (BOOLS.has(c)) o[c] = v ? 'Sim' : 'Não'
       else if (ehData(c)) o[c] = formatarCompleto(v)
       else if (c === 'data_nascimento') o[c] = dataBR(v)
+      else if (c === 'peso') o[c] = kgBR(v)
       else if (Array.isArray(v)) o[c] = v.join(', ')
       else o[c] = v
     }
@@ -38,6 +39,7 @@ function valorHistorico(campo, v) {
   if (BOOLS.has(campo) && (v === 'true' || v === 'false')) return v === 'true' ? 'Sim' : 'Não'
   if (campo.startsWith('h_') || campo === 'exame_em') return formatarCompleto(v) || v
   if (campo === 'data_nascimento') return dataBR(v)
+  if (campo === 'peso') return kgBR(v)
   return v
 }
 
