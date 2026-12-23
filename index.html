@@ -9,10 +9,11 @@
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <script>/* tema salvo antes da pintura (ver src/ui/BotaoTema.jsx) */try{var t=localStorage.getItem('remocoes-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>.spin0{width:34px;height:34px;border-radius:50%;border:3.5px solid rgba(58,106,128,.22);border-top-color:#3A6A80;animation:g0 .8s linear infinite}@keyframes g0{to{transform:rotate(360deg)}}@media (prefers-color-scheme:dark){html:not([data-theme=light]) body{background:#151B1E}}html[data-theme=dark] body{background:#151B1E}</style>
 <title>Controle de remoções – UPA Zona Noroeste</title>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div style="min-height:100vh;display:grid;place-items:center" role="status" aria-label="Carregando"><div class="spin0"></div></div></div>
 <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

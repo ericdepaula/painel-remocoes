@@ -1,5 +1,6 @@
 // Tela Atrasos (só gestão): solicitações acima do limite do seu tipo de vaga, "em aberto" destacado e exportação CSV.
 // A competência escolhida é buscada inteira no banco (useSolicitacoesDoMes); a lista do painel só a atualiza ao vivo.
+import Carregando from './Carregando.jsx'
 import { useState } from 'react'
 import { atrasos } from '../lib/trajetos.js'
 import { baixarCSV, paraCSV } from '../lib/csv.js'
@@ -34,7 +35,7 @@ export default function Atrasos({ lista, config, destinos }) {
       <div className="tools">
         <label style={{ flex: '0 1 220px' }}>Competência<input type="month" value={mes} onChange={(e) => setMes(e.target.value)} /></label>
         <button onClick={exportar} disabled={!linhas.length}>Exportar CSV</button>
-        {carregando && <span className="hint" role="status">Carregando a competência…</span>}
+        {carregando && <Carregando texto="Carregando a competência…" />}
         {erro && <span className="hint" role="alert" style={{ color: 'var(--red)' }}>{erro}</span>}
       </div>
       {linhas.length ? (

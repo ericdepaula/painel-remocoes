@@ -1,5 +1,6 @@
 // Painel de acompanhamento: lista filtrável, alertas de confirmação e botão "Recebido" do prestador.
 // Estados de alerta são recalculados a cada 30 s (spec 5.9).
+import Carregando from './Carregando.jsx'
 import { useEffect, useState } from 'react'
 import { estadoAlerta } from '../lib/alertas.js'
 import { NOVA, RETORNANDO, SITUACOES_TELA, situacao } from '../lib/situacao.js'
@@ -12,7 +13,7 @@ const CLASSE_SIT = { [NOVA]: 'nova', 'Em andamento': 'and', [RETORNANDO]: 'ret',
 const classeSit = (d) => CLASSE_SIT[d] || (d?.startsWith('Concl') ? 'ok' : 'neg')
 const curto = (d) => (d || '').split(' –')[0]
 
-export default function Painel({ perfil, lista, config, onAbrir }) {
+export default function Painel({ perfil, lista, config, carregando, onAbrir }) {
   const [nome, setNome] = useNome()
   const [enviando, setEnviando] = useState({}) // ids com confirmação em andamento
   const [pedirNome, setPedirNome] = useState(false)
@@ -94,7 +95,7 @@ export default function Painel({ perfil, lista, config, onAbrir }) {
               </tr>
             )
           })}
-          {!linhas.length && <tr><td colSpan="7">Nenhuma solicitação.</td></tr>}
+          {!linhas.length && <tr><td colSpan="7">{carregando ? <Carregando texto="Carregando solicitações…" /> : 'Nenhuma solicitação.'}</td></tr>}
         </tbody>
       </table>
       <p className="hint">Clique em uma linha para atualizar a solicitação. Cada perfil edita apenas os campos sob sua responsabilidade.</p>

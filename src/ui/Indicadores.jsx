@@ -1,5 +1,6 @@
 // Tela Indicadores: KPIs, tempos médios, franquia em trajetos e barras por competência (porte do protótipo).
 // A competência escolhida é buscada inteira no banco (useSolicitacoesDoMes); a lista do painel só a atualiza ao vivo.
+import Carregando from './Carregando.jsx'
 import { useState } from 'react'
 import { calcularIndicadores } from '../lib/indicadores.js'
 import { useSolicitacoesDoMes } from '../data/useSolicitacoesDoMes.js'
@@ -39,7 +40,7 @@ export default function Indicadores({ lista, config, destinos }) {
       <div className="tools"><label style={{ flex: '0 1 220px' }}>Competência
         <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
       </label>
-      {carregando && <span className="hint" role="status">Carregando a competência…</span>}
+      {carregando && <Carregando texto="Carregando a competência…" />}
       {(erro || fr.erro) && <span className="hint" role="alert" style={{ color: 'var(--red)' }}>{erro || fr.erro}</span>}
       </div>
       <div className="kpis">

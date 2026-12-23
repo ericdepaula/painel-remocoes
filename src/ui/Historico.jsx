@@ -1,4 +1,5 @@
 // Tabela do histórico de alterações de uma solicitação (Quando · Quem · Campo · De → Para).
+import Carregando from './Carregando.jsx'
 import { useEffect, useState } from 'react'
 import { buscarHistorico } from '../data/api.js'
 import { kgBR, ROTULOS } from '../lib/campos.js'
@@ -19,7 +20,7 @@ export default function Historico({ solicitacaoId, versao }) {
     return () => { vivo = false }
   }, [solicitacaoId, versao]) // versao muda a cada alteração da linha: refaz a busca
   if (erro) return <p className="msg" style={{ color: 'var(--red)' }}>{erro}</p>
-  if (!linhas) return <p className="hint">Carregando histórico…</p>
+  if (!linhas) return <Carregando texto="Carregando histórico…" />
   return (
     <section>
       <h3>Histórico de alterações</h3>

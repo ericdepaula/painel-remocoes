@@ -165,3 +165,11 @@ test('nome digitado por completo é enviado e o campo some após confirmar', asy
   expect(confirmarRecebimento).toHaveBeenCalledWith('REM-1', 1, 'Carlos')
   expect(screen.queryByLabelText('Seu nome')).toBeNull()
 })
+
+test('lista vazia: rodinha enquanto carrega, "Nenhuma solicitação." só depois', () => {
+  const { rerender } = render(<Painel perfil="upa" lista={[]} config={config} carregando onAbrir={() => {}} />)
+  expect(screen.getByRole('status')).toHaveTextContent('Carregando solicitações…')
+  expect(screen.queryByText('Nenhuma solicitação.')).toBeNull()
+  rerender(<Painel perfil="upa" lista={[]} config={config} carregando={false} onAbrir={() => {}} />)
+  expect(screen.getByText('Nenhuma solicitação.')).toBeInTheDocument()
+})

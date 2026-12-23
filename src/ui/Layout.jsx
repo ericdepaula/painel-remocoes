@@ -3,6 +3,7 @@
 // No celular (useCelular), UPA e gestão abrem no Acompanhamento: a aba "Nova solicitação" vira o
 // botão "+" no centro da barra. Salvar (nova ou alteração, qualquer largura) volta ao Acompanhamento;
 // o aviso "<id> salva." sai em popup (Popups.jsx). A barra some com uma solicitação aberta, para não cobrir os campos. No computador as abas são as de ABAS_POR_PERFIL, como sempre.
+import Carregando from './Carregando.jsx'
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
 import { useAuth } from '../data/auth.jsx'
@@ -43,7 +44,7 @@ export default function Layout({ perfil }) {
   const novaAberta = criaNova && escolhida === NOVA
   // Aba destacada: no celular a "Nova solicitação" não é aba -> a primeira (Acompanhamento).
   const ativa = abas.includes(escolhida) ? escolhida : abas[0]
-  const { lista, config, destinos, erro, recarregar } = useSolicitacoes()
+  const { lista, config, destinos, carregando, erro, recarregar } = useSolicitacoes()
   const [aberta, setAberta] = useState(null) // o Painel chama setAberta(linha) ao clicar numa linha
   const [ativo, setAtivo] = useState(alertasAtivos)
   const [agora, setAgora] = useState(() => Date.now())
@@ -106,7 +107,7 @@ export default function Layout({ perfil }) {
             {comBotao && <button className="voltar" onClick={() => setAtiva('Acompanhamento')}>← Voltar à lista</button>}
             <Formulario key="nova" solicitacao={null} {...props} />
           </>
-        ) : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' ? <Administracao destinos={destinos} recarregar={recarregar} /> : <p>{ativa}</p>}
+        ) : ativa === 'Acompanhamento' ? <Painel perfil={perfil} lista={lista} config={config} carregando={carregando} onAbrir={setAberta} /> : ativa === 'Indicadores' && config ? <Indicadores lista={lista} config={config} destinos={destinos} /> : ativa === 'Atrasos' && config ? <Atrasos lista={lista} config={config} destinos={destinos} /> : ativa === 'Administração' ? <Administracao destinos={destinos} recarregar={recarregar} /> : <Carregando />}
       </main>
       {falhou && <SemRede erro={erro} vazio={!lista.length} onTentar={recarregar} />}
       <Popups />

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './data/auth.jsx'
 import Layout from './ui/Layout.jsx'
 import Login from './ui/Login.jsx'
+import Spin from './ui/Carregando.jsx'
 
 export function rotaDoPerfil(perfil) {
   return ['upa', 'prestador', 'gestao'].includes(perfil) ? `/${perfil}` : '/login'
@@ -11,7 +12,7 @@ export function rotaDoPerfil(perfil) {
 // Enquanto o perfil não foi lido; se a leitura falhou, avisa que está tentando de novo (auth.jsx).
 function Carregando() {
   const { erroPerfil } = useAuth()
-  return <p role="status">{erroPerfil || 'Carregando…'}</p>
+  return <Spin tela texto={erroPerfil || 'Carregando…'} />
 }
 
 // Sessão válida, mas a consulta a perfis funcionou e não há linha para o usuário.
