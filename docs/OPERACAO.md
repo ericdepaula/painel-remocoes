@@ -64,6 +64,8 @@ Authentication (a linha de `perfis` some junto).
   Feche de novo ao terminar a correção.
 - **Backup mensal (CSV):** Administração → Exportação → informe o mês (AAAA-MM) → "Solicitações (CSV)" e "Histórico (CSV)".
   Guarde os dois arquivos fora do computador de trabalho. O plano gratuito do Supabase não garante backups automáticos.
+- **Exportação do prestador:** menu ☰ → Exportar → mês → "Solicitações (CSV)" (o mesmo arquivo da gestão; o histórico
+  continua só na gestão).
 - **Desligar "gestão preenche campos do prestador":** não há opção na tela; só pelo SQL Editor do Supabase:
   `update public.config set gestao_edita_prestador = false where id = 1;` (use `true` para religar). Nenhum login do painel,
   nem o da gestão, consegue mudar (migration 0011). Quem já está com o painel aberto precisa recarregar. Desligada, a gestão

@@ -4,6 +4,7 @@
 // botão "+" no centro da barra. Salvar (nova ou alteração, qualquer largura) volta ao Acompanhamento;
 // o aviso "<id> salva." sai em popup (Popups.jsx). A barra some com uma solicitação aberta, para não cobrir os campos. No computador as abas são as de ABAS_POR_PERFIL, como sempre.
 import Carregando from './Carregando.jsx'
+import ExportarMes from './ExportarMes.jsx'
 import { useEffect, useState } from 'react'
 import { pendentesConfirmacao, estadoAlerta } from '../lib/alertas.js'
 import { useAuth } from '../data/auth.jsx'
@@ -79,6 +80,7 @@ export default function Layout({ perfil }) {
             <Notificacoes perfil={perfil} lista={lista} onAbrir={setAberta} />
             <MenuConta rotulo={nomeConta ? `${nomeConta} · ${ROTULO[perfil]}` : ROTULO[perfil]} alerta={ehPrestador && !ativo}>
               <div className="menu-grupo"><span className="menu-rotulo">Notificações</span><AtivarAlertas perfil={perfil} onAtivado={() => setAtivo(true)} /></div>
+              {ehPrestador && <ExportarMes destinos={destinos} />}
               <BotaoTema />
               <button className="sair" onClick={sair}>Sair</button>
             </MenuConta>
