@@ -3,6 +3,7 @@
 // precisa continuar vivo para retomar o som no 1º gesto e re-sincronizar o push ao abrir o painel.
 // `alerta` põe um ponto no botão (prestador com alertas desligados), para não esconder o que importa.
 import { useEffect, useRef, useState } from 'react'
+import { version } from '../../package.json'
 
 export default function MenuConta({ rotulo, alerta, children }) {
   const [aberto, setAberto] = useState(false)
@@ -32,6 +33,7 @@ export default function MenuConta({ rotulo, alerta, children }) {
       <section id="menu-conta" className="menu-painel" aria-label="Menu" hidden={!aberto}>
         <p className="menu-perfil">{rotulo}</p>
         {children}
+        <p className="versao">Versão {version}</p>
       </section>
     </div>
   )

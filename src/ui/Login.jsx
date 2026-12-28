@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useAuth } from '../data/auth.jsx'
 import BotaoTema from './BotaoTema.jsx'
+import { version } from '../../package.json'
 
 export default function Login() {
   const { entrar } = useAuth()
@@ -30,6 +31,7 @@ export default function Login() {
             <button className="pri wide" type="submit" disabled={enviando}>Entrar</button>
           </fieldset>
         </form>
+        <p className="versao">Versão {version}</p>
       </main>
     </>
   )

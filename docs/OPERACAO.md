@@ -156,6 +156,10 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
     (`select id, status_code, content from net._http_response order by id desc limit 5;`) e nos logs da função
     (Dashboard > Edge Functions > notificar-prestador > Logs) que as duas chamadas responderam 200 e que o push saiu.
 
+## Versão
+
+Toda atualização enviada para a `main` sobe a versão em `package.json` (e `package-lock.json`) no mesmo envio: `npm version <x.y.z> --no-git-tag-version`. O número aparece no fim do menu ☰ e embaixo do login. Histórico: 1.2.10 (novidades de dezembro), 1.3.0 (peso, rodinha de carregamento, exportação do prestador e número da versão no site).
+
 ## Publicar em produção
 
 Faça uma vez, na ordem. `<ref>` = ref do projeto de produção (Dashboard → Project Settings → General).
