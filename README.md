@@ -1,78 +1,59 @@
-# Painel de Remoções – UPA Zona Noroeste
+# Controle de Remoções · UPA Zona Noroeste
 
-Sistema web (PWA) em que a **UPA** abre solicitações de remoção, o **prestador** (empresa de
-ambulâncias) as recebe em tempo real — com som e notificação no celular (UPA e gestão também recebem avisos; a gestão, por padrão, só os essenciais) — e registra a execução,
-e a **gestão** acompanha, mede (franquia, atrasos, indicadores) e fecha a competência mensal.
-Toda alteração fica no histórico. Documento de projeto: `docs/superpowers/specs/2026-12-14-painel-remocoes-design.md`.
+**Do pedido da UPA à chegada no destino, cada remoção de paciente acompanhada em tempo real, num só painel.**
 
-- Frontend: React 19 + Vite 8, JavaScript puro, hospedado na Cloudflare Pages.
-- Backend: Supabase (Auth, Postgres com RLS/triggers/RPCs, Realtime, Edge Function de Web Push).
-- As regras que protegem os dados ficam **no banco**; o JS só faz regras de exibição.
+A UPA pede a ambulância, a empresa de remoção é avisada na hora no celular, e a gestão acompanha prazos, atrasos e a franquia do mês. Ninguém precisa ligar para saber em que pé está um paciente: está tudo na tela, com o histórico de quem fez cada coisa.
 
-Leia a seguir: `docs/ARQUITETURA.md` (como funciona e como mudar) e `docs/OPERACAO.md`
-(senhas, fechar mês, backup, publicar em produção).
+**Versão 1.3.1** · [Abrir o painel](https://painel-remocoes.remocoes-zno.workers.dev)
 
-## Pré-requisitos
+![Acompanhamento das remoções no computador](docs/imagens/acompanhamento.png)
 
-- Node 22 ou superior.
-- Conta no Supabase e um **token de acesso pessoal** (Dashboard → Account → Access Tokens), usado só pelo `scripts/db.mjs`.
-- Para publicar: conta na Cloudflare (Pages) e, opcionalmente, a Supabase CLI (`npx supabase ...`).
+## Para quem é
 
-## Variáveis do `.env`
-
-Copie `.env.example` para `.env` (o `.env` não vai para o git). Só os **nomes** estão aqui:
-
-| Variável | Para que serve |
+| | O que faz no painel |
 |---|---|
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Frontend: endereço e chave pública do projeto Supabase (Publishable key `sb_publishable_…`; nunca a `sb_secret_…` — o build recusa). No site publicado vêm do `.env.production` (versionado). |
-| `VITE_VAPID_PUBLIC_KEY` | Frontend: chave pública do Web Push. |
-| `SUPABASE_ACCESS_TOKEN` | Só `scripts/db.mjs`: token pessoal da Management API. Nunca no frontend. |
-| `SUPABASE_PROJECT_REF` | Só `db.mjs`: ref do projeto alvo (opcional se `VITE_SUPABASE_URL` estiver preenchida). |
-| `SUPABASE_DEV_REF` | Só `db.mjs`: ref do projeto de **desenvolvimento**. `seed` e `test` só rodam se o alvo for este (sem ela, são recusados). |
-| `SUPABASE_PROD_REF` | Só `db.mjs`: ref de produção (recusa extra para `seed`/`test`). Use no `.env.producao`. |
-| `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `WEBHOOK_SECRET` | Segredos da Edge Function (`supabase secrets set`); `WEBHOOK_SECRET` também vai ao Vault. |
-| `NOTIFICAR_PRESTADOR_URL` | URL da Edge Function; vai ao Vault (`vault-set`). |
+| **UPA** | Pede a remoção com os dados do paciente, do destino e do tipo de vaga. Acompanha a confirmação do prestador e pede o retorno do paciente quando preciso. |
+| **Prestador** (empresa de ambulâncias) | Recebe cada chamado com som e notificação, confirma o recebimento e registra viatura, horários e o desfecho. Baixa a planilha do mês. |
+| **Gestão** | Vê tudo, mede atrasos e uso da franquia, corrige registros, cadastra destinos, fecha o mês e exporta o backup. |
 
-## Comandos
+## O que o painel resolve
 
-| Comando | O que faz |
+- **Chamado que ninguém viu.** O prestador tem 5 minutos para confirmar. Depois disso, a linha fica vermelha e a UPA é orientada a ligar.
+- **Paciente grave sem prioridade.** Paciente em IOT ou vaga zero aparece como crítico desde o início, com alarme mais urgente.
+- **Prazo estourado sem registro.** Cada tipo de vaga tem um prazo para a ambulância chegar (30, 60 ou 120 minutos). Os atrasos ficam contados no mês.
+- **"Quem mudou isso?"** Toda alteração fica no histórico da solicitação: quando, quem, o valor de antes e o de depois.
+- **Dados soltos em planilhas.** Peso, idade, exame marcado, horários e desfecho ficam num lugar só, prontos para exportar em CSV.
+
+| Nova solicitação | O prestador no celular |
 |---|---|
-| `npm run dev` | Servidor local do frontend (Vite). |
-| `npm test` | Testes do frontend (Vitest, sem rede). |
-| `npm run build` | Gera `dist/` com as variáveis do `.env` (desenvolvimento) ou do ambiente (build da Cloudflare). |
-| `npm run build:producao` | Gera `dist/` de **produção** a partir do `.env.producao` (`vite build --mode producao`); recusa se faltar alguma `VITE_*` nele ou se apontar para o projeto de dev. |
-| `npm run lint` | Oxlint. |
-| `npm run db:push` | Aplica no banco do `.env` as migrations ainda não aplicadas. |
-| `npm run db:seed` | **SÓ DESENVOLVIMENTO.** Cria usuários e dados fictícios de teste. |
-| `npm run db:test` | **SÓ DESENVOLVIMENTO.** Roda os testes pgTAP (`supabase/tests`). |
-| `node scripts/db.mjs sql "<consulta>"` | Consulta avulsa; imprime JSON. |
-| `node scripts/db.mjs vault-set <nome> <VARIAVEL>` | Grava um segredo no Vault com o valor da variável do `.env` (valor nunca é impresso). |
-| `node scripts/gerar-icones.mjs` | Regera os ícones em `public/` (app, iPhone, badge de notificação e `favicon.svg`); cores no topo do script. |
+| ![Formulário de nova solicitação](docs/imagens/nova-solicitacao.png) | ![Painel do prestador no celular](docs/imagens/prestador-celular.png) |
+| Idade calculada pela data de nascimento, peso e tipo de vaga. | Os chamados viram cartões, com a confirmação a um toque. |
 
-`seed` e `test` só rodam se o projeto alvo for o `SUPABASE_DEV_REF` (falha fechada). Para produção use um arquivo à parte: `node scripts/db.mjs push --env .env.producao` (arquivos `.env.*` são ignorados pelo git; veja `docs/OPERACAO.md`).
+![Indicadores do mês](docs/imagens/indicadores.png)
 
-### Por que existe o `scripts/db.mjs`
+*Indicadores do mês: franquia usada, atrasos e cancelamentos.*
 
-A rede corporativa bloqueia as portas do Postgres (5432/6543) e não há Docker, então a
-Supabase CLI (`db push`, `test db`) não alcança o banco. O `db.mjs` faz o mesmo pela Management
-API em HTTPS e grava as migrations em `supabase_migrations.schema_migrations`, no formato da CLI.
-Em uma rede aberta, a alternativa equivalente é `npx supabase link --project-ref <ref>` +
-`npx supabase db push` (e `npx supabase test db` com Docker).
+## Destaques
 
-## Mapa das pastas
+- Funciona no **computador e no celular**, e instala como aplicativo (ícone na tela de início).
+- **Avisos em tempo real:** a lista se atualiza sozinha, e as notificações chegam mesmo com o celular bloqueado.
+- **Cada perfil edita só a sua parte.** A regra é aplicada no banco de dados, não só na tela.
+- **Fechamento mensal:** a gestão fecha a competência e o mês fica protegido contra alterações.
+- **Tema claro e escuro.**
+- **Sem dados sensíveis nos avisos:** as notificações mostram só o número da solicitação, o recurso e o destino.
 
-```
-src/lib/        regras puras em JS (campos, alertas, trajetos/franquia, indicadores, CSV, tempo, form)
-src/data/       acesso ao Supabase: cliente, login, carga + realtime, gravações/RPCs, push
-src/ui/         telas React (Login, Formulario, Painel, Indicadores, Atrasos, Administracao...)
-supabase/migrations/   0001 esquema · 0002 permissões · 0003 histórico · 0004 regras/RPCs · 0005 push · 0006 ajustes da revisão final · 0007 push para todos os perfis
-                       0008 push do "Recebido" · 0009 avisos pendentes · 0010 franquia por competência · 0011 config só no banco
-                       0012 tipo de vaga · 0013 nome da conta · 0014 data de nascimento e idade em texto · 0015 exame · 0016 peso
-supabase/tests/        testes pgTAP das migrations
-supabase/seed.sql      dados de teste (SÓ desenvolvimento)
-supabase/functions/notificar-prestador/   Edge Function que envia o Web Push (`mensagem.ts` monta os textos)
-public/         sw.js (notificações), manifest, ícones (rotas da SPA na Cloudflare: wrangler.jsonc)
-scripts/        db.mjs (banco via HTTPS), guarda.mjs (trava de produção), gerar-icones.mjs
-tests/          testes Vitest
-docs/           ARQUITETURA.md, OPERACAO.md, PENDENCIAS.md (decisões e melhorias futuras), spec e plano
-```
+## Como é feito
+
+React e Vite no navegador, hospedado na Cloudflare. Supabase para login, banco de dados (Postgres), atualizações em tempo real e envio das notificações.
+
+## Documentação
+
+| Documento | Para quem |
+|---|---|
+| [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md) | Quem vai rodar o projeto: instalação, variáveis, comandos e mapa das pastas. |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Quem vai mudar o código: como as partes funcionam. |
+| [docs/OPERACAO.md](docs/OPERACAO.md) | Quem cuida do sistema: senhas, fechar o mês, backup, publicar e versões. |
+| [docs/PENDENCIAS.md](docs/PENDENCIAS.md) | Decisões tomadas e melhorias futuras. |
+| [Documento de projeto](docs/superpowers/specs/2026-12-14-painel-remocoes-design.md) | As regras de negócio originais, com o porquê de cada uma. |
+
+As telas desta página usam pacientes e dados fictícios.
