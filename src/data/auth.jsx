@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
 import { reduzirAoEssencial } from './push.js'
+import { lembrarConta } from './contasSalvas.js'
 
 const Ctx = createContext(null)
 const ESPERA_MAX = 30000
@@ -75,6 +76,10 @@ export function AuthProvider({ children }) {
     const { data } = supabase.auth.onAuthStateChange((_ev, s) => { setTimeout(() => aplicar(s), 0) })
     return () => { vivo = false; clearTimeout(timer); data.subscription.unsubscribe() }
   }, [])
+
+  // Lembra a conta neste aparelho (tela de login com contas salvas) quando o perfil está carregado.
+  const email = sessao?.user?.email
+  useEffect(() => { if (email && perfil) lembrarConta({ email, nome: nomeConta, perfil }) }, [email, perfil, nomeConta])
 
   async function entrar(email, senha) {
     const { error } = await supabase.auth.signInWithPassword({ email, password: senha })

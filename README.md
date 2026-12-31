@@ -4,7 +4,7 @@
 
 A UPA pede a ambulância, a empresa de remoção é avisada na hora no celular, e a gestão acompanha prazos, atrasos e a franquia do mês. Ninguém precisa ligar para saber em que pé está um paciente: está tudo na tela, com o histórico de quem fez cada coisa.
 
-**Versão 1.3.1** · [Abrir o painel](https://painel-remocoes.remocoes-zno.workers.dev)
+**Versão 2.0.0** · [Abrir o painel](https://painel-remocoes.remocoes-zno.workers.dev)
 
 ![Acompanhamento das remoções no computador](docs/imagens/acompanhamento.png)
 

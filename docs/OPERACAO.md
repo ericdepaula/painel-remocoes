@@ -158,7 +158,7 @@ O número da solicitação não é reaproveitado (o contador diário não volta)
 
 ## Versão
 
-Toda atualização enviada para a `main` sobe a versão em `package.json` (e `package-lock.json`) no mesmo envio: `npm version <x.y.z> --no-git-tag-version`, e troque também o número no topo do `README.md`. O número aparece no fim do menu ☰ e embaixo do login. Histórico: 1.2.10 (novidades de dezembro), 1.3.0 (peso, rodinha de carregamento, exportação do prestador e número da versão no site), 1.3.1 (README como apresentação do projeto; parte técnica em `docs/DESENVOLVIMENTO.md`).
+Toda atualização enviada para a `main` sobe a versão em `package.json` (e `package-lock.json`) no mesmo envio: `npm version <x.y.z> --no-git-tag-version`, e troque também o número no topo do `README.md`. O número aparece no fim do menu ☰ e na faixa da marca do login. Histórico: 1.2.10 (novidades de dezembro), 1.3.0 (peso, rodinha de carregamento, exportação do prestador e número da versão no site), 1.3.1 (README como apresentação do projeto; parte técnica em `docs/DESENVOLVIMENTO.md`), 2.0.0 (login novo: faixa da marca e até 4 contas salvas por aparelho, que pedem só a senha).
 
 ## Publicar em produção
 

@@ -100,3 +100,12 @@ test('conta sem nome: nomeConta null', async () => {
   await passar()
   expect(estado()).toMatchObject({ perfil: 'prestador', nomeConta: null })
 })
+
+test('com o perfil carregado, lembra a conta neste aparelho (sem senha)', async () => {
+  localStorage.clear()
+  h.sessao = { user: { id: 'u9', email: 'Maria@UPA.org' } }
+  h.respostas.push({ data: { perfil: 'upa', nome: 'Maria Silva' }, error: null })
+  render(<AuthProvider><Sonda /></AuthProvider>)
+  await passar()
+  expect(JSON.parse(localStorage.getItem('remocoes-contas'))).toMatchObject([{ email: 'maria@upa.org', nome: 'Maria Silva', perfil: 'upa' }])
+})

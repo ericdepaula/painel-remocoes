@@ -115,7 +115,63 @@ nav.abas{background:var(--topo-abas)}
 
 /* ---------- formulários ---------- */
 main.wrap{padding-block:24px 56px}
-main.wrap.login{max-width:480px;padding-top:48px}
+/* ---------- login (Login.jsx, versão 2.0.0): faixa da marca + contas salvas ---------- */
+.entrada{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(320px,400px) 1fr}
+.entrada-lado{position:relative;background:var(--topo);color:#E9EEF0;padding:36px 36px 28px;display:flex;flex-direction:column}
+.entrada-lado h1{font-size:19px;color:#fff}.entrada-lado .marca p{margin:0;font-size:13px;color:#C4CED2}
+.entrada-tema{position:absolute;top:28px;right:24px}
+.entrada-tema button{background:transparent;border-color:rgb(255 255 255/.25);color:#E9EEF0}
+.entrada-tema button:hover{background:rgb(255 255 255/.08)}
+.entrada-tema .tema-texto{display:none}
+.entrada-frase{margin:auto 0 0;font:600 34px/1.12 "Exo 2 Variable","Exo 2",sans-serif;letter-spacing:-.01em;max-width:11ch;text-wrap:balance}
+.rota{position:relative;margin:30px 0 8px}
+.rota-linha{position:absolute;top:7px;left:8px;right:8px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--verde),var(--azul));transform-origin:left;transform:scaleX(0);animation:rota-desenha 1.6s .3s cubic-bezier(.6,.1,.2,1) forwards}
+.rota ol{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;font-size:13px;color:#C4CED2;position:relative}
+.rota li{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.rota li:nth-child(2){align-items:center}.rota li:nth-child(3){align-items:flex-end}
+.rota li::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--topo);border:3px solid var(--verde);opacity:0;animation:rota-ponto .3s .2s forwards}
+.rota li:nth-child(2)::before{border-color:#9DC0D0;animation-delay:1s}.rota li:nth-child(3)::before{border-color:var(--azul);animation-delay:1.8s}
+@keyframes rota-desenha{to{transform:scaleX(1)}}@keyframes rota-ponto{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.rota-linha{transform:none}.rota li::before{opacity:1}}
+.entrada-lado .versao{margin:22px 0 0;text-align:left;color:#AEB9BD}
+.entrada-conteudo{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.entrada-caixa{width:100%;max-width:520px}
+.entrada-caixa h2{font-size:30px}
+.entrada-sub{margin:6px 0 24px;color:var(--mut)}
+.contas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.conta{position:relative;width:100%;display:grid;grid-template-columns:52px 1fr;gap:2px 14px;align-items:center;text-align:left;padding:14px 16px 14px 14px;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:400}
+button.conta:hover{background:var(--card);border-color:var(--pri)}
+.conta-ini{grid-row:1/3;width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font:700 20px "Exo 2 Variable","Exo 2",sans-serif;color:#1D2A30;background:var(--cool)}
+.conta-ini.upa{background:var(--azul)}.conta-ini.prestador{background:var(--verde)}.conta-ini.gestao{background:var(--cinza);color:#fff}
+.conta-nome-t{font-weight:650;font-size:15.5px;line-height:1.2;align-self:end;overflow-wrap:anywhere}
+.conta-meta{font-size:13px;color:var(--mut);align-self:start;overflow-wrap:anywhere}.conta-meta b{color:var(--ink);font-weight:600}
+.removendo .conta{border-style:dashed;padding-right:56px}
+.conta-x{position:absolute;top:50%;right:12px;transform:translateY(-50%);width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--red);color:var(--bg);font-size:22px;line-height:1;font-weight:700}
+.conta-x:hover{background:var(--red);filter:brightness(1.1)}
+.conta.escolhida{grid-template-columns:60px 1fr auto;background:var(--panel);border-color:transparent;margin-bottom:22px;animation:conta-sobe .28s ease-out}
+.escolhida .conta-ini{width:60px;height:60px;font-size:22px}
+.conta-trocar{grid-row:1/3;grid-column:3}
+@keyframes conta-sobe{from{opacity:0;transform:translateY(8px)}}
+.entrada-botoes{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:22px}
+button.entrada-link{border:0;background:none;padding:4px 0;min-height:44px;color:var(--pri);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+button.entrada-link:hover{background:none;color:var(--pri-h)}
+.entrada-form{display:grid;gap:14px}
+.entrada-form .pri{margin-top:4px;min-height:50px}
+.campo-senha{display:flex;border:1px solid var(--line);border-radius:10px;background:var(--campo)}
+.campo-senha:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 35%,transparent)}
+.campo-senha input{border:0;background:transparent;box-shadow:none!important}
+.campo-senha button{border:0;background:none;color:var(--pri);font-size:14px;font-weight:600}
+.entrada-erro{margin:0;color:var(--red);font-weight:600}
+@media (max-width:760px){
+  .entrada{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .entrada-lado{padding:20px 20px 16px}
+  .entrada-tema{top:16px;right:14px}
+  .entrada-frase{margin-top:18px;font-size:22px;max-width:none}
+  .rota{margin:16px 0 2px}
+  .entrada-conteudo{align-items:flex-start;padding:24px 18px 40px}
+  .entrada-caixa h2{font-size:25px}
+  .entrada-botoes{flex-direction:column;align-items:stretch;text-align:center}
+}
 /* Celular (Layout + useCelular): barra de navegação de vidro embaixo, com o "+" no centro (BarraCelular), e aviso
    "<id> salva." após salvar. O vidro é escuro e pouco transparente para o texto branco manter contraste sobre
    cartões brancos. z-index abaixo do cabeçalho (10): os painéis do sino e do menu abrem por cima da barra.
